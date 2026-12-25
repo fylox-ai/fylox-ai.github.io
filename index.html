@@ -7,8 +7,8 @@
   <style>
     :root {
       --bg-dark: #03060c;
-      --bg-panel: rgba(7, 14, 25, 0.92);
-      --bg-card: rgba(11, 22, 38, 0.96);
+      --bg-panel: rgba(7, 14, 25, 0.88);
+      --bg-card: rgba(11, 22, 38, 0.94);
       --bg-hover: rgba(18, 33, 54, 0.98);
       --accent: #10b981;
       --accent-hover: #059669;
@@ -21,6 +21,17 @@
       --text: #f3f4f6;
       --muted: #8fa4c4;
       --border: rgba(31, 111, 101, 0.45);
+      --blur: 18px;
+      --wave-speed: 14s;
+    }
+
+    body.theme-blue {
+      --glow-1: #0b2d5b;
+      --glow-2: #084c61;
+      --glow-3: #101b38;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --border: rgba(56, 189, 248, 0.45);
     }
 
     * {
@@ -44,11 +55,17 @@
       z-index: 0;
       pointer-events: none;
       background:
-        radial-gradient(circle at 18% 22%, var(--glow-1), transparent 42%),
-        radial-gradient(circle at 82% 28%, var(--glow-3), transparent 46%),
-        radial-gradient(circle at 55% 85%, var(--glow-2), transparent 48%),
+        radial-gradient(circle at 18% 22%, var(--glow-1), transparent 44%),
+        radial-gradient(circle at 82% 28%, var(--glow-3), transparent 48%),
+        radial-gradient(circle at 55% 85%, var(--glow-2), transparent 50%),
         var(--bg-dark);
-      filter: blur(18px);
+      filter: blur(var(--blur));
+      animation: glowShift var(--wave-speed) ease-in-out infinite alternate;
+    }
+
+    @keyframes glowShift {
+      0% { transform: scale(1) translate(0, 0); }
+      100% { transform: scale(1.06) translate(-1.5%, 1.5%); }
     }
 
     .topbar {
@@ -57,11 +74,12 @@
       left: 0;
       right: 0;
       height: 56px;
-      padding: 0 18px;
+      padding: 0 16px;
       z-index: 1000;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border);
       backdrop-filter: blur(12px);
@@ -73,6 +91,7 @@
       gap: 10px;
       font-weight: 700;
       letter-spacing: 0.4px;
+      white-space: nowrap;
     }
 
     .status-dot {
@@ -85,15 +104,16 @@
 
     .toolbar {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     button {
       border: 1px solid var(--border);
       background: var(--bg-card);
       color: var(--text);
-      padding: 6px 12px;
+      padding: 6px 10px;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 600;
@@ -120,12 +140,73 @@
       background: var(--accent-hover);
     }
 
+    .history-drawer {
+      position: fixed;
+      top: 68px;
+      left: 16px;
+      width: 260px;
+      max-height: calc(100dvh - 86px);
+      z-index: 1002;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+    }
+
+    .history-drawer.open {
+      display: flex;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid rgba(31, 111, 101, 0.3);
+      background: var(--bg-card);
+      font-size: 12px;
+    }
+
+    .history-item.active {
+      border-color: var(--accent);
+    }
+
+    .history-open {
+      flex: 1;
+      text-align: left;
+      background: transparent;
+      border: none;
+      padding: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .history-del {
+      padding: 2px 6px;
+      font-size: 11px;
+    }
+
     .dock {
       position: fixed;
       right: 18px;
       bottom: 18px;
       z-index: 1001;
-      width: 460px;
+      width: 480px;
       max-width: calc(100vw - 24px);
       max-height: calc(100dvh - 80px);
       display: flex;
@@ -196,13 +277,8 @@
       word-break: break-word;
     }
 
-    .bubble.user {
-      background: var(--user-bg);
-    }
-
-    .bubble.ai {
-      background: var(--ai-bg);
-    }
+    .bubble.user { background: var(--user-bg); }
+    .bubble.ai { background: var(--ai-bg); }
 
     .code-card {
       margin-top: 8px;
@@ -234,21 +310,26 @@
     .composer {
       display: flex;
       gap: 8px;
+      align-items: flex-end;
       margin-top: 10px;
       flex-shrink: 0;
     }
 
-    .composer input {
+    .composer textarea {
       flex: 1;
+      min-height: 42px;
+      max-height: 120px;
+      resize: vertical;
       padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: #0b1626;
       color: var(--text);
       outline: none;
+      line-height: 1.4;
     }
 
-    .composer input:focus {
+    .composer textarea:focus {
       border-color: var(--accent);
     }
 
@@ -269,11 +350,22 @@
       <span>Fylox AI</span>
     </div>
     <div class="toolbar">
+      <button type="button" id="top-history">History</button>
+      <button type="button" id="top-theme">Theme: Emerald</button>
+      <button type="button" id="top-export">Export</button>
       <button type="button" id="top-reset-pos">Reset Dock</button>
       <button type="button" id="top-mode">Mode: Code Stub</button>
       <button type="button" class="primary" id="top-new">New Chat</button>
     </div>
   </header>
+
+  <aside class="history-drawer" id="history-drawer" aria-label="Chat History">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:12px;">Saved Chats</strong>
+      <button type="button" id="history-close">✕</button>
+    </div>
+    <div class="history-list" id="history-list"></div>
+  </aside>
 
   <section class="dock" id="fylox-dock" aria-label="Draggable AI Studio">
     <div class="dock-header" id="fylox-drag-bar">
@@ -288,72 +380,76 @@
       <div class="messages" id="fylox-messages"></div>
 
       <form class="composer" id="fylox-form">
-        <input id="fylox-input" type="text" placeholder="Ask for a UI snippet or component..." autocomplete="off" />
+        <textarea id="fylox-input" rows="1" placeholder="Ask for a UI snippet... (Shift+Enter for new line)"></textarea>
         <button type="submit" class="primary" id="btn-send">Send</button>
       </form>
-      <div class="hint" id="fylox-status">Ready. Drag the header to move the panel.</div>
+      <div class="hint" id="fylox-status">Ready. History saves automatically in this browser.</div>
     </div>
   </section>
 
   <script>
     document.addEventListener("DOMContentLoaded", () => {
+      const STORAGE_KEY = "fylox_ai_chats_v1";
+      const ENDPOINT_URL = ""; // Optional: your own backend/proxy URL
+
       const dock = document.getElementById("fylox-dock");
       const dragBar = document.getElementById("fylox-drag-bar");
       const body = document.getElementById("fylox-body");
-      const messages = document.getElementById("fylox-messages");
+      const messagesEl = document.getElementById("fylox-messages");
       const form = document.getElementById("fylox-form");
       const input = document.getElementById("fylox-input");
       const statusEl = document.getElementById("fylox-status");
       const modeBtn = document.getElementById("top-mode");
+      const themeBtn = document.getElementById("top-theme");
+      const drawer = document.getElementById("history-drawer");
+      const historyList = document.getElementById("history-list");
 
       let useLiveEndpoint = false;
-      const ENDPOINT_URL = ""; // Optional: add your own backend/proxy URL here
+      let chats = loadChats();
+      let activeChatId = chats[0]?.id || createNewChat(false);
 
-      function resetDockPosition() {
-        dock.style.left = "auto";
-        dock.style.top = "auto";
-        dock.style.right = "18px";
-        dock.style.bottom = "18px";
-        statusEl.textContent = "Dock reset.";
+      function loadChats() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
       }
 
-      // Draggable header
-      let dragging = false;
-      let offsetX = 0;
-      let offsetY = 0;
+      function saveChats() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
+      }
 
-      dragBar.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("button")) return;
-        dragging = true;
-        const rect = dock.getBoundingClientRect();
-        offsetX = e.clientX - rect.left;
-        offsetY = e.clientY - rect.top;
-        dock.style.left = rect.left + "px";
-        dock.style.top = rect.top + "px";
-        dock.style.right = "auto";
-        dock.style.bottom = "auto";
-        dragBar.setPointerCapture(e.pointerId);
-      });
+      function getActiveChat() {
+        return chats.find((c) => c.id === activeChatId) || chats[0];
+      }
 
-      window.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        const maxX = Math.max(8, window.innerWidth - dock.offsetWidth - 8);
-        const maxY = Math.max(64, window.innerHeight - dock.offsetHeight - 8);
-        dock.style.left = Math.min(maxX, Math.max(8, e.clientX - offsetX)) + "px";
-        dock.style.top = Math.min(maxY, Math.max(64, e.clientY - offsetY)) + "px";
-      });
-
-      window.addEventListener("pointerup", () => {
-        dragging = false;
-      });
+      function createNewChat(shouldRender = true) {
+        const id = "chat_" + Date.now();
+        const chat = {
+          id,
+          title: "New Chat",
+          messages: [
+            {
+              role: "ai",
+              text: "Fylox AI Studio loaded.\n```css\n.fylox-btn { padding: 8px 14px; border-radius: 8px; }\n```"
+            }
+          ]
+        };
+        chats.unshift(chat);
+        activeChatId = id;
+        saveChats();
+        if (shouldRender) {
+          renderMessages();
+          renderHistory();
+        }
+        return id;
+      }
 
       function escapeHtml(str) {
         return String(str).replace(/[&<>"']/g, (ch) => ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;"
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
         }[ch]));
       }
 
@@ -380,34 +476,120 @@
         return out;
       }
 
-      function addMessage(role, text) {
-        const el = document.createElement("div");
-        el.className = `bubble ${role}`;
-        el.innerHTML = formatReply(text);
-        messages.appendChild(el);
-        messages.scrollTop = messages.scrollHeight;
+      function renderMessages() {
+        const chat = getActiveChat();
+        messagesEl.innerHTML = "";
+        if (!chat) return;
+        for (const m of chat.messages) {
+          const el = document.createElement("div");
+          el.className = `bubble ${m.role}`;
+          el.innerHTML = formatReply(m.text);
+          messagesEl.appendChild(el);
+        }
+        messagesEl.scrollTop = messagesEl.scrollHeight;
       }
 
-      // Buttons
-      document.getElementById("top-reset-pos").addEventListener("click", resetDockPosition);
+      function renderHistory() {
+        historyList.innerHTML = "";
+        for (const chat of chats) {
+          const item = document.createElement("div");
+          item.className = `history-item ${chat.id === activeChatId ? "active" : ""}`;
+          item.innerHTML = `
+            <button type="button" class="history-open" data-id="${chat.id}">${escapeHtml(chat.title)}</button>
+            <button type="button" class="history-del" data-del="${chat.id}">✕</button>
+          `;
+          historyList.appendChild(item);
+        }
+      }
 
-      document.getElementById("btn-min").addEventListener("click", () => {
-        body.classList.toggle("collapsed");
+      function appendMessage(role, text) {
+        const chat = getActiveChat();
+        if (!chat) return;
+        if (role === "user" && chat.title === "New Chat") {
+          chat.title = text.slice(0, 28) || "Chat";
+        }
+        chat.messages.push({ role, text });
+        saveChats();
+        renderMessages();
+        renderHistory();
+      }
+
+      // Dragging
+      let dragging = false, offsetX = 0, offsetY = 0;
+      dragBar.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button")) return;
+        dragging = true;
+        const rect = dock.getBoundingClientRect();
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+        dock.style.left = rect.left + "px";
+        dock.style.top = rect.top + "px";
+        dock.style.right = "auto";
+        dock.style.bottom = "auto";
+        dragBar.setPointerCapture(e.pointerId);
       });
 
-      document.getElementById("btn-clear").addEventListener("click", () => {
-        messages.innerHTML = "";
-        statusEl.textContent = "Messages cleared.";
+      window.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const maxX = Math.max(8, window.innerWidth - dock.offsetWidth - 8);
+        const maxY = Math.max(64, window.innerHeight - dock.offsetHeight - 8);
+        dock.style.left = Math.min(maxX, Math.max(8, e.clientX - offsetX)) + "px";
+        dock.style.top = Math.min(maxY, Math.max(64, e.clientY - offsetY)) + "px";
       });
 
-      document.getElementById("top-new").addEventListener("click", () => {
-        messages.innerHTML = "";
-        body.classList.remove("collapsed");
-        addMessage("ai", "Started a new session.\n```html\n<div class=\"card\">Ready</div>\n```");
-        statusEl.textContent = "New chat ready.";
+      window.addEventListener("pointerup", () => { dragging = false; });
+
+      // Toolbar & dock buttons
+      document.getElementById("top-history").addEventListener("click", () => {
+        drawer.classList.toggle("open");
+        renderHistory();
+      });
+      document.getElementById("history-close").addEventListener("click", () => drawer.classList.remove("open"));
+
+      historyList.addEventListener("click", (e) => {
+        const openId = e.target.dataset.id;
+        const delId = e.target.dataset.del;
+        if (openId) {
+          activeChatId = openId;
+          renderMessages();
+          renderHistory();
+        } else if (delId) {
+          chats = chats.filter((c) => c.id !== delId);
+          if (!chats.length) createNewChat(false);
+          else if (activeChatId === delId) activeChatId = chats[0].id;
+          saveChats();
+          renderMessages();
+          renderHistory();
+        }
       });
 
-      modeBtn.addEventListener("click", () => {
+      document.getElementById("top-theme").addEventListener("click", () => {
+        const blue = document.body.classList.toggle("theme-blue");
+        themeBtn.textContent = blue ? "Theme: Ocean" : "Theme: Emerald";
+      });
+
+      document.getElementById("top-export").addEventListener("click", () => {
+        const chat = getActiveChat();
+        if (!chat) return;
+        const blob = new Blob([JSON.stringify(chat, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${chat.id}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        statusEl.textContent = "Chat exported.";
+      });
+
+      document.getElementById("top-reset-pos").addEventListener("click", () => {
+        dock.style.left = "auto";
+        dock.style.top = "auto";
+        dock.style.right = "18px";
+        dock.style.bottom = "18px";
+        statusEl.textContent = "Dock reset.";
+      });
+
+      document.getElementById("top-mode").addEventListener("click", () => {
         if (!ENDPOINT_URL) {
           useLiveEndpoint = false;
           modeBtn.textContent = "Mode: Code Stub";
@@ -416,10 +598,28 @@
         }
         useLiveEndpoint = !useLiveEndpoint;
         modeBtn.textContent = useLiveEndpoint ? "Mode: Live API" : "Mode: Code Stub";
-        statusEl.textContent = useLiveEndpoint ? "Using live endpoint." : "Using local code stub.";
       });
 
-      messages.addEventListener("click", async (e) => {
+      document.getElementById("top-new").addEventListener("click", () => {
+        body.classList.remove("collapsed");
+        createNewChat(true);
+        statusEl.textContent = "New chat created.";
+      });
+
+      document.getElementById("btn-clear").addEventListener("click", () => {
+        const chat = getActiveChat();
+        if (!chat) return;
+        chat.messages = [];
+        saveChats();
+        renderMessages();
+        statusEl.textContent = "Messages cleared.";
+      });
+
+      document.getElementById("btn-min").addEventListener("click", () => {
+        body.classList.toggle("collapsed");
+      });
+
+      messagesEl.addEventListener("click", async (e) => {
         const btn = e.target.closest(".copy-btn");
         if (!btn) return;
         const codeEl = btn.closest(".code-card")?.querySelector("pre code");
@@ -427,10 +627,8 @@
         try {
           await navigator.clipboard.writeText(codeEl.innerText);
           btn.textContent = "Copied";
-          statusEl.textContent = "Copied to clipboard.";
         } catch {
           btn.textContent = "Failed";
-          statusEl.textContent = "Clipboard blocked by browser.";
         }
         setTimeout(() => { btn.textContent = "Copy"; }, 1200);
       });
@@ -446,34 +644,40 @@
           const data = await res.json();
           return data.reply || "```text\nEmpty response\n```";
         }
-
-        const safeLabel = prompt.replace(/[<>&"]/g, "");
-        return [
-          "Generated snippet:",
-          "```html",
-          `<button class="fylox-btn" onclick="alert('${safeLabel}')">${safeLabel}</button>`,
-          "```"
-        ].join("\n");
+        const safe = prompt.replace(/[<>&"]/g, "");
+        return "```html\n<button class=\"fylox-btn\">" + safe + "</button>\n```";
       }
 
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
+      async function submitPrompt() {
         const prompt = input.value.trim();
         if (!prompt) return;
         input.value = "";
-        addMessage("user", prompt);
+        appendMessage("user", prompt);
         statusEl.textContent = "Generating...";
         try {
           const reply = await generateCodeReply(prompt);
-          addMessage("ai", reply);
+          appendMessage("ai", reply);
           statusEl.textContent = "Done.";
         } catch (err) {
-          addMessage("ai", "Request failed:\n```text\n" + err.message + "\n```");
+          appendMessage("ai", "Error:\n```text\n" + err.message + "\n```");
           statusEl.textContent = "Error — check Console (F12).";
+        }
+      }
+
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          submitPrompt();
         }
       });
 
-      addMessage("ai", "Fylox AI Studio loaded.\n```css\n.fylox-btn { padding: 8px 14px; border-radius: 8px; }\n```");
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        submitPrompt();
+      });
+
+      renderMessages();
+      renderHistory();
     });
   </script>
 </body>
