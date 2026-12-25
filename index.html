@@ -51,7 +51,7 @@
       --user-bg: rgba(8, 145, 178, 0.34); --user-border: rgba(34, 211, 238, 0.52);
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0; height: 100%;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -84,9 +84,10 @@
     .history-item {
       display: flex; align-items: center; justify-content: space-between;
       padding: 9px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.03);
-      border: 1px solid transparent; font-size: 13px; cursor: pointer;
+      border: 1px solid transparent; font-size: 13px; cursor: pointer; gap: 8px;
     }
     .history-item.active { background: rgba(255, 255, 255, 0.08); border-color: var(--border); }
+    .history-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .history-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; }
     .sidebar-footer { border-top: 1px solid var(--border); padding-top: 10px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
     .clear-btn { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); color: var(--text); border-radius: 7px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
@@ -119,9 +120,6 @@
       display: flex; align-items: center; justify-content: space-between;
       font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
       padding: 2px 4px 8px; border-bottom: 1px solid var(--border); margin-bottom: 8px; cursor: default;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .settings-panel.is-hover-draggable .settings-handle { cursor: ew-resize; }
     }
 
     .settings-row {
@@ -183,16 +181,13 @@
     }
     .text-input:focus { border-color: var(--accent); }
 
-    /* Custom themed tick checkboxes */
     .toggle-row {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       padding: 10px 12px; border-radius: 10px; background: var(--card);
       border: 1px solid rgba(255, 255, 255, 0.06); margin-bottom: 10px; font-size: 13px; cursor: pointer;
     }
     .toggle-row:hover { border-color: rgba(255, 255, 255, 0.16); }
-    .tick-input {
-      position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;
-    }
+    .tick-input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
     .tick-box {
       width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0;
       border: 1.5px solid var(--border); background: var(--panel);
@@ -293,7 +288,6 @@
       background: color-mix(in srgb, var(--card) 92%, black); white-space: pre-wrap; line-height: 1.5; font-size: 14px;
     }
     .msg.user .bubble { background: var(--user-bg); border-color: var(--user-border); }
-    /* Neutral-dark error bubble instead of bright red */
     .bubble.error { border-color: rgba(255, 255, 255, 0.22); background: color-mix(in srgb, var(--panel) 85%, #1f1418); color: #fecaca; }
     .msg-imgs { display: flex; flex-wrap: wrap; gap: 6px; }
     .msg-imgs img { width: 130px; height: 130px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; }
@@ -316,6 +310,29 @@
     }
     .toast.show { opacity: 1; }
   </style>
+
+  <script>
+    (() => {
+      const WORKER_URL = "https://fylox-ai-worker.hristiandzhenev.workers.dev";
+      window.DEFAULT_WORKER_URL = WORKER_URL;
+
+      const keys = ["fylox_worker_url", "workerUrl", "worker_url", "cloudflare_worker_url"];
+      for (const k of keys) {
+        const v = (localStorage.getItem(k) || "").trim();
+        if (!v || v.includes("YOUR_SUBDOMAIN")) {
+          localStorage.setItem(k, WORKER_URL);
+        }
+      }
+
+      const origFetch = window.fetch.bind(window);
+      window.fetch = (input, init = {}) => {
+        if (init && typeof init.body === "string" && init.body.includes("YOUR_SUBDOMAIN")) {
+          init = { ...init, body: init.body.replaceAll("YOUR_SUBDOMAIN", WORKER_URL) };
+        }
+        return origFetch(input, init);
+      };
+    })();
+  </script>
 </head>
 <body data-theme="dark">
   <div class="app">
@@ -427,7 +444,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const DEFAULT_WORKER_URL = "https://fylox-ai-worker.YOUR_SUBDOMAIN.workers.dev";
+    const DEFAULT_WORKER_URL = "https://fylox-ai-worker.hristiandzhenev.workers.dev";
 
     const THEMES = [
       { id: "dark", label: "Dark", color: "#e5e7eb" },
@@ -470,8 +487,14 @@
     const cameraInput = document.getElementById("cameraInput");
     const toastEl = document.getElementById("toast");
 
+    function sanitizeWorkerUrl(raw) {
+      const val = String(raw || "").trim();
+      if (!val || val.includes("YOUR_SUBDOMAIN")) return DEFAULT_WORKER_URL;
+      return val;
+    }
+
     let prefs = {
-      workerUrl: localStorage.getItem("fylox_worker_url") || DEFAULT_WORKER_URL,
+      workerUrl: sanitizeWorkerUrl(localStorage.getItem("fylox_worker_url")),
       autoSpeak: localStorage.getItem("fylox_auto_speak") === "1",
       autoSendVoice: localStorage.getItem("fylox_auto_send_voice") === "1",
     };
@@ -610,124 +633,37 @@
       return { toggle, stop, speak, stopSpeech };
     })();
 
-    async function copyImageDataUrl(dataUrl) {
-      if (!navigator.clipboard || !window.ClipboardItem) return false;
-      try {
-        const blob = await (await fetch(dataUrl)).blob();
-        const bitmap = await createImageBitmap(blob);
-        const canvas = document.createElement("canvas");
-        canvas.width = bitmap.width; canvas.height = bitmap.height;
-        canvas.getContext("2d").drawImage(bitmap, 0, 0);
-        const pngBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-        await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
-        return true;
-      } catch { return false; }
-    }
-
     function renderHistory() {
       historyList.innerHTML = "";
       sessions.forEach((s) => {
         const item = document.createElement("div");
         item.className = `history-item ${s.id === activeSessionId ? "active" : ""}`;
-        const label = document.createElement("span");
-        label.textContent = s.title;
-        label.onclick = () => { activeSessionId = s.id; sidebar.classList.remove("mobile-open"); renderAll(); };
+        const title = document.createElement("span");
+        title.className = "history-title";
+        title.textContent = s.title || "New Chat";
+        title.onclick = () => {
+          activeSessionId = s.id;
+          sidebar.classList.remove("mobile-open");
+          renderHistory();
+          renderMessages();
+          mountComposer();
+        };
         const del = document.createElement("button");
-        del.type = "button"; del.className = "history-del"; del.textContent = "×";
+        del.type = "button";
+        del.className = "history-del";
+        del.textContent = "×";
         del.onclick = (e) => {
           e.stopPropagation();
           sessions = sessions.filter((x) => x.id !== s.id);
-          if (sessions.length === 0) sessions = [{ id: crypto.randomUUID(), title: "New Chat", messages: [] }];
-          activeSessionId = sessions[0].id;
-          renderAll();
+          if (!sessions.length) sessions = [{ id: crypto.randomUUID(), title: "New Chat", messages: [] }];
+          if (activeSessionId === s.id) activeSessionId = sessions[0].id;
+          renderHistory();
+          renderMessages();
+          mountComposer();
         };
-        item.append(label, del);
+        item.append(title, del);
         historyList.appendChild(item);
       });
-    }
-
-    function renderMessages() {
-      const session = getActiveSession();
-      messagesList.innerHTML = "";
-
-      session.messages.forEach((m, idx) => {
-        const row = document.createElement("div");
-        row.className = `msg ${m.role}`;
-
-        if (m.images && m.images.length > 0) {
-          const imgs = document.createElement("div");
-          imgs.className = "msg-imgs";
-          m.images.forEach((src) => {
-            const img = document.createElement("img");
-            img.src = src; img.title = "Click to copy image";
-            img.onclick = async () => showToast((await copyImageDataUrl(src)) ? "Image copied" : "Copy not supported");
-            imgs.appendChild(img);
-          });
-          row.appendChild(imgs);
-        }
-
-        const bubble = document.createElement("div");
-        bubble.className = `bubble ${m.isError ? "error" : ""}`;
-        bubble.textContent = m.content;
-        row.appendChild(bubble);
-
-        const actions = document.createElement("div");
-        actions.className = "msg-actions";
-
-        const copyBtn = document.createElement("button");
-        copyBtn.type = "button"; copyBtn.className = "icon-btn"; copyBtn.title = "Copy"; copyBtn.innerHTML = ICONS.copy;
-        copyBtn.onclick = () => { navigator.clipboard?.writeText(m.content); showToast("Copied"); };
-        actions.appendChild(copyBtn);
-
-        if (m.role === "assistant") {
-          const replayBtn = document.createElement("button");
-          replayBtn.type = "button"; replayBtn.className = "icon-btn";
-          replayBtn.title = m.isError ? "Retry" : "Replay";
-          replayBtn.innerHTML = ICONS.replay;
-          replayBtn.onclick = () => {
-            if (m.isError) retryTurn(idx);
-            else FyloxVoice.speak(m.content);
-          };
-          actions.appendChild(replayBtn);
-        }
-
-        if (m.role === "user") {
-          const editBtn = document.createElement("button");
-          editBtn.type = "button"; editBtn.className = "icon-btn"; editBtn.title = "Edit"; editBtn.innerHTML = ICONS.edit;
-          editBtn.onclick = () => {
-            promptInput.value = m.content === "[Image]" ? "" : m.content;
-            pendingImages = Array.isArray(m.images) ? [...m.images] : [];
-            renderPendingImages();
-            session.messages = session.messages.slice(0, idx);
-            renderAll();
-            promptInput.focus();
-          };
-          actions.appendChild(editBtn);
-        }
-
-        row.appendChild(actions);
-        messagesList.appendChild(row);
-      });
-
-      const stage = document.getElementById("stage");
-      stage.scrollTop = stage.scrollHeight;
-    }
-
-    function renderAll() { renderHistory(); mountComposer(); renderMessages(); }
-
-    async function fileToCompressedDataUrl(file, maxSide = 960, quality = 0.72) {
-      const bitmap = await createImageBitmap(file);
-      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
-      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL("image/jpeg", quality);
-    }
-
-    async function handleFiles(fileList) {
-      const files = Array.from(fileList || []).filter((f) => f.type.startsWith("image/"));
-      for (const f of files) pendingImages.push(await fileToCompressedDataUrl(f));
-      renderPendingImages();
     }
 
     function renderPendingImages() {
@@ -735,199 +671,241 @@
       sharedComposer.classList.toggle("has-images", pendingImages.length > 0);
       pendingImages.forEach((src, idx) => {
         const img = document.createElement("img");
-        img.src = src; img.title = "Click to remove";
-        img.onclick = () => { pendingImages.splice(idx, 1); renderPendingImages(); };
+        img.src = src;
+        img.title = "Click to remove";
+        img.onclick = () => {
+          pendingImages.splice(idx, 1);
+          renderPendingImages();
+        };
         pendingImagesEl.appendChild(img);
       });
     }
 
-    document.addEventListener("paste", async (e) => {
-      const files = Array.from(e.clipboardData?.items || []).filter((i) => i.kind === "file" && i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
-      if (files.length > 0) { e.preventDefault(); await handleFiles(files); showToast("Image pasted"); }
-    });
-    document.addEventListener("dragover", (e) => { if (Array.from(e.dataTransfer?.types || []).includes("Files")) e.preventDefault(); });
-    document.addEventListener("drop", async (e) => {
-      const files = Array.from(e.dataTransfer?.files || []).filter((f) => f.type.startsWith("image/"));
-      if (files.length > 0) { e.preventDefault(); await handleFiles(files); showToast("Image attached"); }
-    });
+    function renderMessages() {
+      const session = getActiveSession();
+      messagesList.innerHTML = "";
+      session.messages.forEach((m, idx) => {
+        const wrap = document.createElement("div");
+        wrap.className = `msg ${m.role}`;
 
-    async function callWorker(text, historyPayload, imagesToSend, targetMsg) {
-      const url = (prefs.workerUrl || "").trim();
-      if (!url || url.includes("YOUR_SUBDOMAIN")) {
-        targetMsg.isError = true;
-        targetMsg.content = "Error: Set your Cloudflare Worker URL in Settings → Fylox AI Settings.";
-        return;
+        if (Array.isArray(m.images) && m.images.length) {
+          const imgs = document.createElement("div");
+          imgs.className = "msg-imgs";
+          m.images.forEach((src) => {
+            const img = document.createElement("img");
+            img.src = src;
+            imgs.appendChild(img);
+          });
+          wrap.appendChild(imgs);
+        }
+
+        const bubble = document.createElement("div");
+        bubble.className = `bubble ${m.isError ? "error" : ""}`;
+        bubble.textContent = m.content || "";
+        wrap.appendChild(bubble);
+
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "icon-btn";
+        copyBtn.title = "Copy";
+        copyBtn.innerHTML = ICONS.copy;
+        copyBtn.onclick = async () => {
+          try { await navigator.clipboard.writeText(m.content || ""); showToast("Copied"); } catch {}
+        };
+        actions.appendChild(copyBtn);
+
+        if (m.role === "assistant") {
+          const retryBtn = document.createElement("button");
+          retryBtn.type = "button";
+          retryBtn.className = "icon-btn";
+          retryBtn.title = "Retry";
+          retryBtn.innerHTML = ICONS.replay;
+          retryBtn.onclick = () => retryFrom(idx);
+          actions.appendChild(retryBtn);
+        }
+
+        wrap.appendChild(actions);
+        messagesList.appendChild(wrap);
+      });
+      messagesList.parentElement.scrollTop = messagesList.parentElement.scrollHeight;
+    }
+
+    async function readFilesAsDataUrls(files) {
+      const list = Array.from(files || []).slice(0, 3);
+      for (const file of list) {
+        const url = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.readAsDataURL(file);
+        });
+        if (url.startsWith("data:image/")) pendingImages.push(url);
       }
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 28000);
+      renderPendingImages();
+    }
+
+    async function sendMessage(overrideText = null, overrideImages = null, replaceLastAssistant = false) {
+      if (isSending) return;
+      const session = getActiveSession();
+      const text = overrideText !== null ? overrideText : promptInput.value.trim();
+      const images = overrideImages !== null ? overrideImages : [...pendingImages];
+      if (!text && !images.length) return;
+
+      if (overrideText === null) {
+        promptInput.value = "";
+        promptInput.style.height = "auto";
+        pendingImages = [];
+        renderPendingImages();
+        session.messages.push({ role: "user", content: text, images });
+        if (session.title === "New Chat" && text) session.title = text.slice(0, 36);
+      }
+
+      const assistantMsg = { role: "assistant", content: "Thinking...", isError: false };
+      if (replaceLastAssistant && session.messages.length && session.messages[session.messages.length - 1].role === "assistant") {
+        session.messages[session.messages.length - 1] = assistantMsg;
+      } else {
+        session.messages.push(assistantMsg);
+      }
+
+      mountComposer();
+      renderHistory();
+      renderMessages();
+
+      isSending = true;
+      const workerUrl = sanitizeWorkerUrl(prefs.workerUrl);
+      const historyPayload = session.messages
+        .slice(0, -1)
+        .slice(-8)
+        .map((m) => ({ role: m.role, content: m.content || "" }));
+
       try {
-        const res = await fetch(url, {
+        const res = await fetch(workerUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text, history: historyPayload, images: imagesToSend }),
-          signal: controller.signal,
+          body: JSON.stringify({ message: text, history: historyPayload, images }),
         });
-        clearTimeout(timer);
-        const raw = await res.text();
-        let data = {};
-        try { data = JSON.parse(raw); } catch { data = { error: raw.slice(0, 180) || `HTTP ${res.status}` }; }
+        const data = await res.json().catch(() => ({}));
         if (!res.ok || data.error) {
-          targetMsg.isError = true;
-          targetMsg.content = `Error: ${data.error || `HTTP ${res.status}`}`;
+          assistantMsg.content = `Error: ${data.error || `HTTP ${res.status}`}`;
+          assistantMsg.isError = true;
         } else {
-          targetMsg.isError = false;
-          targetMsg.content = data.reply || data.response || "No response";
-          if (prefs.autoSpeak) FyloxVoice.speak(targetMsg.content);
+          assistantMsg.content = data.reply || "No response";
+          assistantMsg.isError = false;
+          if (prefs.autoSpeak) FyloxVoice.speak(assistantMsg.content);
         }
       } catch (err) {
-        clearTimeout(timer);
-        targetMsg.isError = true;
-        const reason = err?.name === "AbortError" ? "Request timed out" : (err?.message || "Network error");
-        targetMsg.content = `Error: ${reason} (check Worker URL / CORS / connection)`;
+        assistantMsg.content = `Error: ${err?.message || "Network error"}`;
+        assistantMsg.isError = true;
+      } finally {
+        isSending = false;
+        renderMessages();
       }
     }
 
-    async function retryTurn(assistantIdx) {
-      if (isSending) return;
+    function retryFrom(assistantIdx) {
       const session = getActiveSession();
-      const prevUser = session.messages[assistantIdx - 1];
-      if (!prevUser || prevUser.role !== "user") return;
-      isSending = true;
-      const historyPayload = session.messages.slice(0, assistantIdx - 1).map((m) => ({ role: m.role, content: m.content }));
-      const targetMsg = session.messages[assistantIdx];
-      targetMsg.isError = false;
-      targetMsg.content = "Retrying...";
-      renderMessages();
-      await callWorker(prevUser.content === "[Image]" ? "" : prevUser.content, historyPayload, prevUser.images || [], targetMsg);
-      isSending = false;
-      renderMessages();
-    }
-
-    async function sendMessage() {
-      if (isSending) return;
-      const text = promptInput.value.trim();
-      const imagesToSend = [...pendingImages];
-      if (!text && imagesToSend.length === 0) return;
-
-      isSending = true;
-      FyloxVoice.stop();
-
-      const session = getActiveSession();
-      const historyPayload = session.messages.map((m) => ({ role: m.role, content: m.content }));
-      if (session.title === "New Chat") session.title = (text || "Image Chat").slice(0, 28);
-
-      session.messages.push({ role: "user", content: text || "[Image]", images: imagesToSend });
-      promptInput.value = "";
-      promptInput.style.height = "auto";
-      pendingImages = [];
-      renderPendingImages();
-      renderAll();
-
-      const loadingIdx = session.messages.push({ role: "assistant", content: "Thinking...", images: [], isError: false }) - 1;
-      renderMessages();
-
-      await callWorker(text, historyPayload, imagesToSend, session.messages[loadingIdx]);
-      isSending = false;
-      renderMessages();
+      for (let i = assistantIdx - 1; i >= 0; i--) {
+        if (session.messages[i].role === "user") {
+          const u = session.messages[i];
+          sendMessage(u.content || "", u.images || [], true);
+          return;
+        }
+      }
     }
 
     document.getElementById("menuToggleBtn").onclick = () => {
-      if (window.innerWidth <= 768) sidebar.classList.toggle("mobile-open");
+      if (window.matchMedia("(max-width: 768px)").matches) sidebar.classList.toggle("mobile-open");
       else sidebar.classList.toggle("collapsed");
     };
     document.getElementById("homeBtn").onclick = () => {
-      sidebar.classList.remove("mobile-open");
-      welcomeScreen.style.display = "block";
-      messagesList.style.display = "none";
-      bottomDock.classList.remove("visible");
-      welcomeComposerHost.appendChild(sharedComposer);
-    };
-    document.getElementById("newChatBtn").onclick = () => {
       const s = { id: crypto.randomUUID(), title: "New Chat", messages: [] };
-      sessions.unshift(s); activeSessionId = s.id;
-      sidebar.classList.remove("mobile-open");
-      renderAll();
+      sessions.unshift(s);
+      activeSessionId = s.id;
+      renderHistory();
+      renderMessages();
+      mountComposer();
     };
-    document.getElementById("clearBtn").onclick = () => { getActiveSession().messages = []; renderAll(); };
+    document.getElementById("newChatBtn").onclick = () => document.getElementById("homeBtn").click();
+    document.getElementById("clearBtn").onclick = () => {
+      sessions = [{ id: crypto.randomUUID(), title: "New Chat", messages: [] }];
+      activeSessionId = sessions[0].id;
+      renderHistory();
+      renderMessages();
+      mountComposer();
+    };
 
     const settingsPanel = document.getElementById("settingsPanel");
-    const settingsHandle = document.getElementById("settingsHandle");
     document.getElementById("settingsBtn").onclick = (e) => { e.stopPropagation(); settingsPanel.classList.toggle("open"); };
     document.getElementById("closeSettingsBtn").onclick = () => settingsPanel.classList.remove("open");
+    document.addEventListener("click", (e) => {
+      if (!settingsPanel.contains(e.target) && e.target.id !== "settingsBtn") settingsPanel.classList.remove("open");
+    });
+
     document.getElementById("exportBtn").onclick = () => {
-      const blob = new Blob([JSON.stringify(getActiveSession().messages, null, 2)], { type: "application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fylox-chat.json"; a.click();
+      const s = getActiveSession();
+      const blob = new Blob([JSON.stringify(s, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "fylox-chat.json";
+      a.click();
     };
-
-    (() => {
-      const isDesktopHover = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-      let hovering = false, dragging = false, startX = 0, startOffset = 0, baseLeft = 0, baseRight = 0;
-
-      settingsPanel.addEventListener("mouseenter", () => { if (!isDesktopHover()) return; hovering = true; settingsPanel.classList.add("is-hover-draggable"); });
-      settingsPanel.addEventListener("mouseleave", () => { hovering = false; dragging = false; settingsPanel.classList.remove("is-hover-draggable"); });
-      settingsHandle.addEventListener("mousedown", (e) => {
-        if (!isDesktopHover() || !hovering || e.target.closest("button")) return;
-        const rect = settingsPanel.getBoundingClientRect();
-        startOffset = Number(settingsPanel.dataset.offsetX || 0);
-        baseLeft = rect.left - startOffset;
-        baseRight = rect.right - startOffset;
-        dragging = true; startX = e.clientX;
-        e.preventDefault();
-      });
-      window.addEventListener("mousemove", (e) => {
-        if (!dragging) return;
-        const rawNext = startOffset + (e.clientX - startX);
-        const minX = 12 - baseLeft;
-        const maxX = (window.innerWidth - 12) - baseRight;
-        const clampedX = Math.max(minX, Math.min(maxX, rawNext));
-        settingsPanel.dataset.offsetX = String(clampedX);
-        settingsPanel.style.transform = `translateX(${clampedX}px)`;
-      });
-      window.addEventListener("mouseup", () => { dragging = false; });
-    })();
 
     const aiModal = document.getElementById("aiSettingsModal");
     const workerUrlInput = document.getElementById("workerUrlInput");
     const autoSpeakToggle = document.getElementById("autoSpeakToggle");
     const autoSendVoiceToggle = document.getElementById("autoSendVoiceToggle");
 
-    function closeAiModal() { aiModal.classList.remove("open"); aiModal.setAttribute("aria-hidden", "true"); }
     document.getElementById("openAiSettingsBtn").onclick = () => {
-      settingsPanel.classList.remove("open");
       workerUrlInput.value = prefs.workerUrl;
       autoSpeakToggle.checked = prefs.autoSpeak;
       autoSendVoiceToggle.checked = prefs.autoSendVoice;
       aiModal.classList.add("open");
-      aiModal.setAttribute("aria-hidden", "false");
+      settingsPanel.classList.remove("open");
     };
-    document.getElementById("closeAiSettingsBtn").onclick = closeAiModal;
-    document.getElementById("cancelAiSettingsBtn").onclick = closeAiModal;
+    document.getElementById("closeAiSettingsBtn").onclick = () => aiModal.classList.remove("open");
+    document.getElementById("cancelAiSettingsBtn").onclick = () => aiModal.classList.remove("open");
     document.getElementById("saveAiSettingsBtn").onclick = () => {
-      prefs.workerUrl = (workerUrlInput.value || "").trim() || DEFAULT_WORKER_URL;
+      prefs.workerUrl = sanitizeWorkerUrl(workerUrlInput.value);
       prefs.autoSpeak = autoSpeakToggle.checked;
       prefs.autoSendVoice = autoSendVoiceToggle.checked;
       localStorage.setItem("fylox_worker_url", prefs.workerUrl);
       localStorage.setItem("fylox_auto_speak", prefs.autoSpeak ? "1" : "0");
       localStorage.setItem("fylox_auto_send_voice", prefs.autoSendVoice ? "1" : "0");
-      closeAiModal();
-      showToast("Settings saved");
+      aiModal.classList.remove("open");
+      showToast("Saved");
     };
 
-    document.getElementById("voiceBtn").onclick = () => FyloxVoice.toggle({ inputEl: promptInput, onDone: sendMessage, toast: showToast });
     document.getElementById("uploadBtn").onclick = () => galleryInput.click();
     document.getElementById("cameraBtn").onclick = () => cameraInput.click();
-    galleryInput.onchange = (e) => { handleFiles(e.target.files); e.target.value = ""; };
-    cameraInput.onchange = (e) => { handleFiles(e.target.files); e.target.value = ""; };
-    document.getElementById("sendBtn").onclick = sendMessage;
+    galleryInput.onchange = () => { readFilesAsDataUrls(galleryInput.files); galleryInput.value = ""; };
+    cameraInput.onchange = () => { readFilesAsDataUrls(cameraInput.files); cameraInput.value = ""; };
+
     promptInput.addEventListener("input", () => {
       promptInput.style.height = "auto";
-      promptInput.style.height = Math.min(promptInput.scrollHeight, 140) + "px";
+      promptInput.style.height = `${Math.min(promptInput.scrollHeight, 140)}px`;
     });
     promptInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
     });
+    document.getElementById("sendBtn").onclick = () => sendMessage();
 
-    renderAll();
+    document.getElementById("voiceBtn").onclick = () => {
+      FyloxVoice.toggle({ inputEl: promptInput, onDone: () => sendMessage(), toast: showToast });
+    };
+
+    document.addEventListener("paste", (e) => {
+      const files = Array.from(e.clipboardData?.items || [])
+        .filter((i) => i.type.startsWith("image/"))
+        .map((i) => i.getAsFile())
+        .filter(Boolean);
+      if (files.length) readFilesAsDataUrls(files);
+    });
+
+    renderHistory();
+    renderMessages();
+    mountComposer();
   </script>
 </body>
 </html>
