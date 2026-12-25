@@ -296,26 +296,22 @@
     .composer-wrap.dragging, .hero.dragging { transition: none !important; }
 
     .composer {
-      display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 14px; border-radius: 999px;
+      display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 10px; border-radius: 999px;
       background: var(--pill-bg); border: 1px solid var(--border); box-shadow: 0 0 28px var(--accent-soft);
       cursor: grab;
     }
     .composer:active { cursor: grabbing; }
     .voice-btn {
-      height: 32px; padding: 0 11px; border-radius: 999px;
+      height: 36px; padding: 0 14px; border-radius: 999px;
       border: 1px solid var(--border); background: rgba(255,255,255,0.05);
-      color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+      color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
       transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
     }
     .voice-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
-    .voice-btn.listening {
+    .voice-btn.active {
       border-color: var(--accent); background: var(--accent-soft);
-      box-shadow: 0 0 16px var(--accent-glow); animation: pulseVoice 1.2s infinite;
-    }
-    @keyframes pulseVoice {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.05); }
+      box-shadow: 0 0 18px var(--accent-glow);
     }
     body.layout-edit .composer, body.layout-edit .hero { outline: 2px dashed var(--accent); }
 
@@ -325,14 +321,50 @@
       cursor: text;
     }
     .send-orb {
-      width: 38px; height: 38px; border-radius: 50%; border: none;
+      width: 40px; height: 40px; border-radius: 50%; border: none;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #05080a; font-weight: 900; font-size: 16px; cursor: pointer;
-      box-shadow: 0 0 18px var(--accent-glow); flex-shrink: 0;
+      box-shadow: 0 0 20px var(--accent-glow); flex-shrink: 0;
       transition: transform 0.18s var(--ease);
     }
     .send-orb:hover { transform: scale(1.07); }
     .status-line { text-align: center; font-size: 11px; color: var(--muted); }
+
+    /* Live Voice Room Visualizer Overlay */
+    .voice-room {
+      position: fixed; inset: 0; z-index: 140;
+      background: rgba(3, 7, 10, 0.88); backdrop-filter: blur(18px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s var(--ease);
+    }
+    .voice-room.open { opacity: 1; pointer-events: auto; }
+    .voice-card {
+      width: min(760px, calc(100vw - 32px));
+      padding: 28px 24px; border-radius: 24px;
+      border: 1px solid var(--border);
+      background: linear-gradient(160deg, rgba(255,255,255,0.04), rgba(0,0,0,0.55));
+      box-shadow: 0 28px 80px rgba(0,0,0,0.75), 0 0 42px var(--accent-soft);
+      display: flex; flex-direction: column; align-items: center; gap: 18px;
+    }
+    .voice-state {
+      font-size: 12px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase;
+      color: var(--accent);
+    }
+    #voice-canvas {
+      width: 100%; height: 170px; border-radius: 16px;
+      background: rgba(0, 0, 0, 0.45); border: 1px solid var(--border);
+    }
+    .voice-transcript {
+      min-height: 44px; max-width: 640px; text-align: center;
+      font-size: 14px; line-height: 1.5; color: var(--text);
+    }
+    .voice-controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .btn-stop {
+      border-color: rgba(251, 113, 133, 0.55);
+      background: rgba(244, 63, 94, 0.22);
+      color: #ffe4e6;
+    }
+    .btn-stop:hover { background: rgba(244, 63, 94, 0.36); border-color: #fb7185; }
 
     .dock {
       position: fixed; right: 18px; bottom: 24px; z-index: 60; width: 320px;
@@ -388,7 +420,7 @@
 
         <div class="composer-wrap" id="composer-wrap">
           <form class="composer" id="composer" action="javascript:void(0)">
-            <button type="button" class="voice-btn" id="btn-voice" title="Voice Room (Speak to AI)" aria-pressed="false">
+            <button type="button" class="voice-btn" id="btn-voice" title="Open Voice Room">
               <span>🎙️</span><span>Voice</span>
             </button>
             <textarea id="prompt-input" rows="1" placeholder="Ask anything..."></textarea>
@@ -398,6 +430,20 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Live Voice Room -->
+  <div class="voice-room" id="voice-room" role="dialog" aria-label="Voice Room">
+    <div class="voice-card">
+      <div class="voice-state" id="voice-state">LISTENING TO YOU</div>
+      <canvas id="voice-canvas" width="700" height="170"></canvas>
+      <div class="voice-transcript" id="voice-transcript">Speak naturally — the wave reacts to your voice.</div>
+      <div class="voice-controls">
+        <button type="button" class="btn btn-stop" id="btn-stop-voice">⏹ Stop Speaking</button>
+        <button type="button" class="btn" id="btn-toggle-mic">🎙️ Mute / Listen</button>
+        <button type="button" class="btn" id="btn-leave-voice">✕ Leave Room</button>
+      </div>
+    </div>
   </div>
 
   <!-- Toolbox dropdown -->
@@ -428,7 +474,7 @@
     </button>
   </div>
 
-  <!-- Theme chooser submenu (5 gradient themes + X close) -->
+  <!-- Theme chooser submenu -->
   <div class="menu" id="theme-menu" role="menu">
     <div class="menu-header">
       <span>Choose Theme</span>
@@ -502,9 +548,9 @@
 
   <script>
     (() => {
-      const CHAT_KEY = "fylox_nexo_chats_v6";
-      const LAYOUT_KEY = "fylox_layout_pos_v6";
-      const CFG_KEY = "fylox_cfg_v6";
+      const CHAT_KEY = "fylox_nexo_chats_v7";
+      const LAYOUT_KEY = "fylox_layout_pos_v7";
+      const CFG_KEY = "fylox_cfg_v7";
       const THEMES = {
         emerald: "Emerald",
         cyan: "Cyan",
@@ -541,6 +587,14 @@
       const saveChats = () => storage.set(CHAT_KEY, JSON.stringify(chats));
       const activeChat = () => chats.find((c) => c.id === activeId) || chats[0];
       const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+
+      function getThemeColors() {
+        const cs = getComputedStyle(document.body);
+        return {
+          accent: cs.getPropertyValue("--accent").trim() || "#10e08a",
+          accent2: cs.getPropertyValue("--accent-2").trim() || "#06b6d4"
+        };
+      }
 
       function applyTheme(t) {
         const key = THEMES[t] ? t : "emerald";
@@ -595,9 +649,7 @@
         hero.classList.toggle("hidden", inChat);
         messagesEl.classList.toggle("active", inChat);
         const pos = loadLayout();
-        if (!pos["composer-wrap"]) {
-          composerWrap.classList.toggle("docked", inChat);
-        }
+        if (!pos["composer-wrap"]) composerWrap.classList.toggle("docked", inChat);
       }
 
       function renderMessages() {
@@ -614,24 +666,13 @@
         updateStageState();
       }
 
-      function speakReply(text) {
-        if (cfg.speak !== "on" || !("speechSynthesis" in window)) return;
-        const plain = String(text).replace(/```[\s\S]*?```/g, "code block").replace(/\*\*|`/g, "").trim();
-        if (!plain) return;
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance(plain.slice(0, 260)));
-      }
-
       function buildStubReply(prompt) {
         const clean = prompt.trim();
         const lower = clean.toLowerCase();
-
         if (/^(hi|hello|hey|yo|sup|how are you+|how r u)\b/.test(lower)) {
           return "Doing good! Local **Code Stub** is active right now — ask for a UI component, try **Voice**, or connect an **Endpoint URL** in **Toolbox → Settings** for full AI answers.";
         }
-        if (/^(time|what time is it)\b/.test(lower)) {
-          return `Current local time: **${new Date().toLocaleTimeString()}**.`;
-        }
+        if (/^(time|what time is it)\b/.test(lower)) return `Current local time: **${new Date().toLocaleTimeString()}**.`;
         const mathMatch = lower.match(/^(-?\d+(?:\.\d+)?)\s*([+\-*/])\s*(-?\d+(?:\.\d+)?)$/);
         if (mathMatch) {
           const a = Number(mathMatch[1]), op = mathMatch[2], b = Number(mathMatch[3]);
@@ -659,6 +700,199 @@
         return buildStubReply(prompt);
       }
 
+      // Voice Room + Live Mic Analyser + TTS
+      const voiceRoom = $("voice-room");
+      const voiceStateEl = $("voice-state");
+      const voiceTranscriptEl = $("voice-transcript");
+      const voiceCanvas = $("voice-canvas");
+      const vCtx = voiceCanvas.getContext("2d");
+
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let rec = null;
+      let roomActive = false;
+      let micListening = false;
+      let aiSpeaking = false;
+      let audioCtx = null, analyser = null, micData = null, micStream = null, waveRaf = null, phase = 0;
+
+      function stopSpeaking() {
+        aiSpeaking = false;
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        if (roomActive && micListening) {
+          voiceStateEl.textContent = "LISTENING TO YOU";
+          startRecognitionSafe();
+        } else if (roomActive) {
+          voiceStateEl.textContent = "STOPPED";
+        }
+      }
+
+      function speakReply(text) {
+        if (cfg.speak !== "on" || !("speechSynthesis" in window)) return;
+        const plain = String(text).replace(/```[\s\S]*?```/g, "code block").replace(/\*\*|`/g, "").trim();
+        if (!plain) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(plain.slice(0, 320));
+        utter.onstart = () => {
+          aiSpeaking = true;
+          voiceStateEl.textContent = "FYLOX AI IS SPEAKING";
+        };
+        utter.onend = utter.onerror = () => {
+          aiSpeaking = false;
+          if (roomActive && micListening) {
+            voiceStateEl.textContent = "LISTENING TO YOU";
+            startRecognitionSafe();
+          }
+        };
+        window.speechSynthesis.speak(utter);
+      }
+
+      function startRecognitionSafe() {
+        if (!rec || aiSpeaking || !roomActive) return;
+        try { rec.start(); } catch {}
+      }
+
+      async function startMicAnalyser() {
+        if (analyser || !navigator.mediaDevices?.getUserMedia) return;
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const src = audioCtx.createMediaStreamSource(micStream);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 128;
+          micData = new Uint8Array(analyser.frequencyBinCount);
+          src.connect(analyser);
+        } catch {
+          analyser = null;
+        }
+      }
+
+      function stopMicAnalyser() {
+        if (micStream) {
+          micStream.getTracks().forEach((t) => t.stop());
+          micStream = null;
+        }
+        if (audioCtx) {
+          audioCtx.close().catch(() => {});
+          audioCtx = null;
+        }
+        analyser = null;
+      }
+
+      function drawVoiceWave() {
+        if (!roomActive) return;
+        waveRaf = requestAnimationFrame(drawVoiceWave);
+        const w = voiceCanvas.width, h = voiceCanvas.height, mid = h / 2;
+        const { accent, accent2 } = getThemeColors();
+
+        vCtx.clearRect(0, 0, w, h);
+        const grad = vCtx.createLinearGradient(0, 0, w, 0);
+        grad.addColorStop(0, accent2);
+        grad.addColorStop(0.5, accent);
+        grad.addColorStop(1, accent2);
+
+        let level = 0.04;
+        if (aiSpeaking) {
+          phase += 0.14;
+          level = 0.52 + Math.sin(phase * 0.7) * 0.22;
+        } else if (micListening && analyser && micData) {
+          analyser.getByteFrequencyData(micData);
+          let sum = 0;
+          for (let i = 0; i < micData.length; i++) sum += micData[i];
+          level = Math.max(0.05, Math.min(1, sum / (micData.length * 155)));
+          phase += 0.08 + level * 0.12;
+        } else {
+          phase += 0.02;
+        }
+
+        const bars = 68;
+        const gap = w / bars;
+        vCtx.strokeStyle = grad;
+        vCtx.shadowColor = accent;
+        vCtx.shadowBlur = 14;
+
+        for (let i = 0; i < bars; i++) {
+          const norm = (i / (bars - 1)) * 2 - 1;
+          const env = Math.exp(-norm * norm * 2.1);
+          const bin = analyser && micListening && !aiSpeaking
+            ? (micData[i % micData.length] / 255)
+            : (0.45 + 0.55 * Math.sin(phase + i * 0.35));
+          const amp = Math.max(3, env * (8 + level * (h * 0.44)) * (0.35 + bin * 0.85));
+          const x = i * gap + gap * 0.5;
+          vCtx.lineWidth = Math.max(2.5, gap * 0.42);
+          vCtx.beginPath();
+          vCtx.moveTo(x, mid - amp);
+          vCtx.lineTo(x, mid + amp);
+          vCtx.stroke();
+        }
+        vCtx.shadowBlur = 0;
+      }
+
+      if (SpeechRec) {
+        rec = new SpeechRec();
+        rec.lang = navigator.language || "en-US";
+        rec.interimResults = true;
+        rec.onresult = (e) => {
+          let interim = "", finalText = "";
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const t = e.results[i][0].transcript;
+            if (e.results[i].isFinal) finalText += t;
+            else interim += t;
+          }
+          voiceTranscriptEl.textContent = finalText || interim || "Listening...";
+          if (finalText.trim()) {
+            input.value = finalText.trim();
+            sendPrompt(true);
+          }
+        };
+        rec.onend = () => {
+          if (roomActive && micListening && !aiSpeaking) startRecognitionSafe();
+        };
+        rec.onerror = () => {
+          if (roomActive) voiceStateEl.textContent = "MIC UNAVAILABLE";
+        };
+      }
+
+      async function openVoiceRoom() {
+        roomActive = true;
+        micListening = true;
+        voiceRoom.classList.add("open");
+        voiceBtn.classList.add("active");
+        voiceStateEl.textContent = "LISTENING TO YOU";
+        voiceTranscriptEl.textContent = rec ? "Speak naturally — the wave reacts to your voice." : "Speech recognition not supported in this browser.";
+        await startMicAnalyser();
+        startRecognitionSafe();
+        cancelAnimationFrame(waveRaf);
+        drawVoiceWave();
+      }
+
+      function closeVoiceRoom() {
+        roomActive = false;
+        micListening = false;
+        aiSpeaking = false;
+        cancelAnimationFrame(waveRaf);
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        if (rec) { try { rec.stop(); } catch {} }
+        stopMicAnalyser();
+        voiceRoom.classList.remove("open");
+        voiceBtn.classList.remove("active");
+      }
+
+      voiceBtn.onclick = openVoiceRoom;
+      $("btn-stop-voice").onclick = stopSpeaking;
+      $("btn-leave-voice").onclick = closeVoiceRoom;
+      $("btn-toggle-mic").onclick = async () => {
+        if (!roomActive) return;
+        stopSpeaking();
+        micListening = !micListening;
+        if (micListening) {
+          voiceStateEl.textContent = "LISTENING TO YOU";
+          await startMicAnalyser();
+          startRecognitionSafe();
+        } else {
+          voiceStateEl.textContent = "MIC MUTED";
+          if (rec) { try { rec.stop(); } catch {} }
+        }
+      };
+
       async function sendPrompt(fromVoice = false) {
         const text = input.value.trim();
         if (!text) return;
@@ -670,48 +904,22 @@
         input.style.height = "auto";
         saveChats(); renderHistory(); renderMessages();
         statusLine.textContent = "Generating...";
+        if (fromVoice) voiceStateEl.textContent = "THINKING";
         try {
           const reply = await generateReply(text);
           c.messages.push({ role: "ai", text: reply });
           saveChats(); renderMessages();
           statusLine.textContent = "Done";
-          if (fromVoice) speakReply(reply);
+          if (fromVoice && roomActive) {
+            voiceTranscriptEl.textContent = reply.replace(/```[\s\S]*?```/g, "[code]").replace(/\*\*|`/g, "");
+            speakReply(reply);
+          }
         } catch (err) {
           c.messages.push({ role: "ai", text: "Error:\n```text\n" + err.message + "\n```" });
           saveChats(); renderMessages();
           statusLine.textContent = "Error — check Settings or Console";
         }
       }
-
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      let rec = null, listening = false;
-      if (SpeechRec) {
-        rec = new SpeechRec();
-        rec.lang = navigator.language || "en-US";
-        rec.interimResults = false;
-        rec.onresult = (e) => {
-          const transcript = e.results?.[0]?.[0]?.transcript || "";
-          if (transcript) { input.value = transcript; sendPrompt(true); }
-        };
-        rec.onend = () => {
-          listening = false;
-          voiceBtn.classList.remove("listening");
-          voiceBtn.setAttribute("aria-pressed", "false");
-          voiceBtn.lastElementChild.textContent = "Voice";
-        };
-        rec.onerror = () => { statusLine.textContent = "Mic blocked or unavailable."; };
-      }
-
-      voiceBtn.onclick = () => {
-        if (!rec) { statusLine.textContent = "Voice Room not supported in this browser."; return; }
-        if (listening) { rec.stop(); return; }
-        listening = true;
-        voiceBtn.classList.add("listening");
-        voiceBtn.setAttribute("aria-pressed", "true");
-        voiceBtn.lastElementChild.textContent = "Listening";
-        statusLine.textContent = "Voice Room active — speak now...";
-        rec.start();
-      };
 
       function closeMenus() {
         toolboxMenu.classList.remove("open");
@@ -895,6 +1103,7 @@
       };
 
       window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && roomActive) { closeVoiceRoom(); return; }
         const active = document.activeElement;
         const inField = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT" || active.isContentEditable);
         if (inField || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
