@@ -79,7 +79,7 @@
     }
     body.compact .msg { padding: 9px 12px; font-size: 14px; }
 
-    .app { display: flex; width: 100%; height: 100%; }
+    .app { display: flex; width: 100%; height: 100%; position: relative; }
 
     /* Sidebar */
     aside {
@@ -94,6 +94,13 @@
       transition: transform 0.22s ease, width 0.22s ease, background 0.35s ease;
     }
     aside.collapsed { width: 0; padding: 0; border-right: none; overflow: hidden; }
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      z-index: 70;
+    }
     .new-chat-btn {
       width: 100%;
       padding: 11px 14px;
@@ -360,21 +367,64 @@
     .tab-btn.active { border-color: var(--accent); background: var(--panel-2); }
     .tab-panel { display: flex; flex-direction: column; gap: 10px; }
     .tab-panel[hidden] { display: none; }
-    .toggle-line { display: flex; align-items: center; justify-content: space-between; font-size: 14px; padding: 4px 0; }
+
+    /* Custom Theme Toggle Switches */
+    .toggle-line {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      font-size: 14px; padding: 8px 10px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03); border: 1px solid transparent; cursor: pointer;
+    }
+    .toggle-line:hover { border-color: var(--border); background: rgba(255, 255, 255, 0.05); }
+    .toggle-input {
+      position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;
+    }
+    .toggle-pill {
+      position: relative; width: 46px; height: 26px; flex-shrink: 0;
+      border-radius: 999px; background: rgba(255, 255, 255, 0.14);
+      border: 1px solid var(--border);
+      transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .toggle-pill::after {
+      content: "✓";
+      position: absolute; top: 2px; left: 2px;
+      width: 20px; height: 20px; border-radius: 999px;
+      display: grid; place-items: center; font-size: 11px; font-weight: 800;
+      color: transparent; background: #f3f4f7;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease, background 0.22s ease;
+    }
+    .toggle-input:checked + .toggle-pill {
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      border-color: var(--accent);
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.12);
+    }
+    .toggle-input:checked + .toggle-pill::after {
+      transform: translateX(20px);
+      color: #090a0f;
+      background: #fff;
+    }
+    [data-theme="dark"] .toggle-input:checked + .toggle-pill::after {
+      background: #e5e7eb;
+      color: #090a0f;
+    }
+
     .row { display: flex; gap: 8px; justify-content: flex-end; }
 
-    body.drag-layout .composer, body.drag-layout .msg { cursor: grab; }
-
     @media (max-width: 780px) {
-      aside { position: fixed; inset: 0 auto 0 0; z-index: 75; height: 100%; }
-      aside.collapsed { transform: translateX(-100%); width: 245px; padding: 12px; }
+      aside {
+        position: fixed; inset: 0 auto 0 0; z-index: 75; height: 100%;
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.72);
+      }
+      aside.collapsed { transform: translateX(-100%); width: 245px; padding: 12px; pointer-events: none; }
+      .sidebar-backdrop.open { display: block; }
       .msg-actions { opacity: 1; }
     }
   </style>
 </head>
 <body>
+  <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
   <div class="app">
-    <aside id="sidebar">
+    <aside id="sidebar" class="collapsed">
       <button id="newChatBtn" class="new-chat-btn" type="button">+ New Chat</button>
       <div class="history-label">History</div>
       <div id="historyList" class="history-list"></div>
@@ -404,10 +454,6 @@
         <button id="openThemePickerBtn" class="card-row" type="button">
           <span>Theme ▾</span>
           <span id="themeVal" class="card-meta">Crimson</span>
-        </button>
-        <button id="toggleDragBtn" class="card-row" type="button">
-          <span>Drag Layout</span>
-          <span id="dragVal" class="card-meta">OFF</span>
         </button>
         <button id="exportBtn" class="card-row" type="button">
           <span>Export Chat</span>
@@ -479,19 +525,23 @@
       <div id="tab-general" class="tab-panel">
         <label class="toggle-line">
           <span>Voice Room TTS (only in Voice Room / Replay)</span>
-          <input id="voiceRoomTtsCheck" type="checkbox" />
+          <input id="voiceRoomTtsCheck" class="toggle-input" type="checkbox" />
+          <span class="toggle-pill" aria-hidden="true"></span>
         </label>
         <label class="toggle-line">
           <span>Auto-scroll chat</span>
-          <input id="autoScrollCheck" type="checkbox" />
+          <input id="autoScrollCheck" class="toggle-input" type="checkbox" />
+          <span class="toggle-pill" aria-hidden="true"></span>
         </label>
         <label class="toggle-line">
           <span>Compact message bubbles</span>
-          <input id="compactCheck" type="checkbox" />
+          <input id="compactCheck" class="toggle-input" type="checkbox" />
+          <span class="toggle-pill" aria-hidden="true"></span>
         </label>
         <label class="toggle-line">
           <span>Hide welcome subtitle</span>
-          <input id="hideHintsCheck" type="checkbox" />
+          <input id="hideHintsCheck" class="toggle-input" type="checkbox" />
+          <span class="toggle-pill" aria-hidden="true"></span>
         </label>
 
         <div class="row">
@@ -536,7 +586,6 @@
       hideHints: false,
       mode: "live",
       endpoint: WORKER_ENDPOINT,
-      dragLayout: false,
       cardLeft: null
     };
 
@@ -565,6 +614,7 @@
     let voiceTimerId = null;
 
     const sidebarEl = document.getElementById("sidebar");
+    const sidebarBackdrop = document.getElementById("sidebarBackdrop");
     const historyListEl = document.getElementById("historyList");
     const stageEl = document.getElementById("stage");
     const chatEl = document.getElementById("chat");
@@ -587,6 +637,16 @@
       waveBarsEl.appendChild(span);
       return span;
     });
+
+    function isMobileViewport() {
+      return window.matchMedia("(max-width: 780px)").matches;
+    }
+    function setSidebarOpen(open) {
+      sidebarEl.classList.toggle("collapsed", !open);
+      const showBackdrop = open && isMobileViewport();
+      sidebarBackdrop.hidden = !showBackdrop;
+      sidebarBackdrop.classList.toggle("open", showBackdrop);
+    }
 
     function loadJson(key, fallback) {
       try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
@@ -623,10 +683,8 @@
       document.documentElement.dataset.theme = settings.theme;
       document.body.classList.toggle("compact", Boolean(settings.compact));
       document.body.classList.toggle("hide-hints", Boolean(settings.hideHints));
-      document.body.classList.toggle("drag-layout", Boolean(settings.dragLayout));
 
       document.getElementById("themeVal").textContent = settings.theme[0].toUpperCase() + settings.theme.slice(1);
-      document.getElementById("dragVal").textContent = settings.dragLayout ? "ON" : "OFF";
       modeLabelEl.textContent = settings.mode === "live" ? "Live API" : "Code Stub";
 
       document.getElementById("voiceRoomTtsCheck").checked = Boolean(settings.voiceRoomTts);
@@ -686,6 +744,7 @@
           persistSessions();
           renderHistory();
           renderChat();
+          if (isMobileViewport()) setSidebarOpen(false);
         });
         const del = document.createElement("button");
         del.className = "history-del";
@@ -903,7 +962,6 @@
       window.speechSynthesis?.cancel();
     }
 
-    // Type anywhere without clicking the composer first
     document.addEventListener("keydown", (e) => {
       if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "d") {
         e.preventDefault();
@@ -927,6 +985,7 @@
       if (e.key === "Escape") {
         settingsCard.classList.remove("open");
         themePopover.classList.remove("open");
+        if (isMobileViewport()) setSidebarOpen(false);
         return;
       }
       if (e.key.length === 1) {
@@ -963,8 +1022,13 @@
       persistSessions();
       renderHistory();
       renderChat();
+      if (isMobileViewport()) setSidebarOpen(false);
     });
-    document.getElementById("toggleSidebarBtn").addEventListener("click", () => sidebarEl.classList.toggle("collapsed"));
+    document.getElementById("toggleSidebarBtn").addEventListener("click", () => {
+      setSidebarOpen(sidebarEl.classList.contains("collapsed"));
+    });
+    sidebarBackdrop.addEventListener("click", () => setSidebarOpen(false));
+
     document.getElementById("homeBtn").addEventListener("click", () => { homeView = true; renderHistory(); renderChat(); });
     document.getElementById("clearBtn").addEventListener("click", () => { currentSession().messages = []; homeView = false; persistSessions(); renderChat(); });
 
@@ -995,7 +1059,6 @@
       }
     });
 
-    document.getElementById("toggleDragBtn").addEventListener("click", () => { settings.dragLayout = !settings.dragLayout; applySettingsUI(); });
     document.getElementById("exportBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(currentSession().messages, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -1044,7 +1107,15 @@
       sendPrompt(t);
     });
 
-    window.addEventListener("resize", applyCardPosition);
+    window.addEventListener("resize", () => {
+      applyCardPosition();
+      if (!isMobileViewport() && sidebarBackdrop.classList.contains("open")) {
+        sidebarBackdrop.hidden = true;
+        sidebarBackdrop.classList.remove("open");
+      }
+    });
+
+    setSidebarOpen(!isMobileViewport());
     syncDevAccess();
     renderHistory();
     renderChat();
