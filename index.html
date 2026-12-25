@@ -84,7 +84,7 @@
     .history-item {
       display: flex; align-items: center; justify-content: space-between;
       padding: 9px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.03);
-      border: 1px solid transparent; font-size: 13px; cursor: pointer; transition: background 0.15s ease;
+      border: 1px solid transparent; font-size: 13px; cursor: pointer;
     }
     .history-item.active { background: rgba(255, 255, 255, 0.08); border-color: var(--border); }
     .history-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; }
@@ -100,14 +100,14 @@
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border);
       background: color-mix(in srgb, var(--panel) 80%, transparent); color: var(--text); font-size: 13px; cursor: pointer;
-      transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+      transition: background 0.18s ease, border-color 0.18s ease;
     }
     .nav-btn.icon-only { width: 34px; padding: 0; }
     .nav-btn:hover { background: rgba(255, 255, 255, 0.09); border-color: var(--accent); }
 
     /* Animated Settings panel */
     .settings-panel {
-      position: fixed; top: 56px; right: 18px; width: 278px;
+      position: fixed; top: 56px; right: 18px; width: 286px; max-width: calc(100vw - 24px);
       background: color-mix(in srgb, var(--panel) 94%, black);
       backdrop-filter: blur(18px); border: 1px solid var(--border); border-radius: 14px;
       padding: 10px; z-index: 40; touch-action: pan-y; user-select: none;
@@ -137,7 +137,6 @@
       display: inline-flex; align-items: center; gap: 8px;
       padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--panel); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
-      transition: border-color 0.18s ease, background 0.18s ease;
     }
     .theme-trigger:hover { border-color: var(--accent); }
     .theme-swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
@@ -156,18 +155,45 @@
       width: 100%; display: flex; align-items: center; gap: 9px;
       padding: 7px 10px; border-radius: 8px; border: none; background: transparent;
       color: var(--text); font-size: 13px; text-align: left; cursor: pointer;
-      transition: background 0.14s ease, transform 0.14s ease;
     }
-    .theme-option:hover { background: rgba(255, 255, 255, 0.08); transform: translateX(2px); }
+    .theme-option:hover { background: rgba(255, 255, 255, 0.08); }
     .theme-option.active { background: rgba(255, 255, 255, 0.12); font-weight: 600; }
 
     .settings-action {
       width: 100%; display: flex; align-items: center; justify-content: space-between;
       padding: 10px 11px; border-radius: 10px; background: var(--card);
       border: 1px solid rgba(255, 255, 255, 0.06); color: var(--text); font-size: 13px; cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      margin-bottom: 7px; transition: border-color 0.15s ease, background 0.15s ease;
     }
+    .settings-action:last-child { margin-bottom: 0; }
     .settings-action:hover { background: rgba(255, 255, 255, 0.07); border-color: var(--accent); }
+
+    /* Modal for Fylox AI Settings */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-weight: 700; }
+    .field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .text-input {
+      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 13px; margin-bottom: 12px; outline: none;
+    }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 11px; border-radius: 10px; background: var(--card); margin-bottom: 10px; font-size: 13px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+    .btn-secondary, .btn-primary {
+      padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border);
+    }
+    .btn-secondary { background: var(--card); color: var(--text); }
+    .btn-primary { background: var(--accent); color: #09090b; border-color: transparent; }
 
     .stage { flex: 1; overflow-y: auto; padding: 18px 20px 28px; display: flex; flex-direction: column; }
     .welcome { margin: auto; text-align: center; max-width: 680px; width: 100%; padding-bottom: 24px; animation: fadeUp 0.3s ease; }
@@ -186,30 +212,21 @@
     .composer-box {
       background: color-mix(in srgb, var(--panel) 92%, black); border: 1px solid var(--border);
       border-radius: 999px; padding: 7px 8px 7px 10px; display: flex; align-items: center; gap: 8px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); transition: border-radius 0.2s ease, border-color 0.2s ease;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
     }
     .composer-box.has-images { border-radius: 20px; flex-direction: column; align-items: stretch; padding: 10px 12px; }
     .composer-main-row { display: flex; align-items: center; gap: 8px; width: 100%; }
 
-    /* Voice pill + live audio bars */
+    /* Clean Voice pill */
     .voice-pill {
-      display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px;
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
       border-radius: 999px; border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.04); color: var(--text);
       font-size: 13px; cursor: pointer; white-space: nowrap;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
-    .voice-pill.listening, .voice-pill.speaking {
-      border-color: var(--accent);
-      background: color-mix(in srgb, var(--accent) 16%, transparent);
-      box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 32%, transparent);
-    }
-    .voice-bars { display: inline-flex; align-items: center; gap: 2px; height: 14px; }
-    .voice-bars i {
-      display: block; width: 2.5px; height: 3px; border-radius: 999px;
-      background: var(--accent); opacity: 0.7; transition: height 0.07s ease, opacity 0.15s ease;
-    }
-    .voice-pill.listening .voice-bars i, .voice-pill.speaking .voice-bars i { opacity: 1; }
+    .voice-pill.listening { border-color: var(--accent); color: var(--accent); }
+    .voice-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+    .voice-pill.listening .voice-dot { background: var(--accent); }
 
     .composer-box textarea {
       flex: 1; resize: none; border: none; outline: none; background: transparent;
@@ -263,7 +280,6 @@
       width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
       background: color-mix(in srgb, var(--panel) 85%, black); color: var(--text);
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-      transition: border-color 0.15s ease, background 0.15s ease;
     }
     .icon-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: var(--accent); }
 
@@ -273,7 +289,7 @@
     .toast {
       position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%);
       background: var(--panel); border: 1px solid var(--border); color: var(--text);
-      padding: 7px 14px; border-radius: 999px; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 60;
+      padding: 7px 14px; border-radius: 999px; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 70;
     }
     .toast.show { opacity: 1; }
   </style>
@@ -319,6 +335,10 @@
           <span>Export Chat</span>
           <span>↓</span>
         </button>
+        <button type="button" class="settings-action" id="openAiSettingsBtn">
+          <span>Fylox AI Settings</span>
+          <span>⚙</span>
+        </button>
       </aside>
 
       <main class="stage" id="stage">
@@ -326,7 +346,7 @@
           <div class="logo-badge">F</div>
           <h1>Welcome to Fylox AI</h1>
           <div class="composer-shell" id="welcomeComposerHost"></div>
-          <div class="sub-caption">Ready · Live Voice Visualizer · Paste/drop images anytime</div>
+          <div class="sub-caption">Ready · Voice ready · Paste/drop images anytime</div>
         </div>
         <div class="messages" id="messagesList" style="display:none;"></div>
       </main>
@@ -337,14 +357,37 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="aiSettingsModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>Fylox AI Settings</span>
+        <button type="button" class="icon-btn" id="closeAiSettingsBtn" style="width:26px;height:26px;" title="Close"></button>
+      </div>
+      <label class="field-label" for="workerUrlInput">Cloudflare Worker URL</label>
+      <input id="workerUrlInput" class="text-input" type="url" placeholder="https://your-worker.workers.dev" />
+      <label class="toggle-row">
+        <span>Auto-speak replies</span>
+        <input id="autoSpeakToggle" type="checkbox" />
+      </label>
+      <label class="toggle-row">
+        <span>Auto-send after voice</span>
+        <input id="autoSendVoiceToggle" type="checkbox" />
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="cancelAiSettingsBtn">Cancel</button>
+        <button type="button" class="btn-primary" id="saveAiSettingsBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
   <div class="composer-box" id="sharedComposer">
     <div class="pending-images" id="pendingImages"></div>
     <div class="composer-main-row">
       <input id="galleryInput" type="file" accept="image/*" multiple hidden />
       <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
 
-      <button type="button" class="voice-pill" id="voiceBtn" title="Voice input / stop speech">
-        <span class="voice-bars" id="voiceBars"><i></i><i></i><i></i><i></i></span>
+      <button type="button" class="voice-pill" id="voiceBtn" title="Voice input">
+        <span class="voice-dot"></span>
         <span id="voiceLabel">Voice</span>
       </button>
 
@@ -359,8 +402,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // Replace with your real Cloudflare Worker URL
-    const WORKER_URL = "https://fylox-ai-worker.YOUR_SUBDOMAIN.workers.dev";
+    const DEFAULT_WORKER_URL = "https://fylox-ai-worker.YOUR_SUBDOMAIN.workers.dev";
 
     const THEMES = [
       { id: "dark", label: "Dark", color: "#e5e7eb" },
@@ -384,6 +426,7 @@
 
     document.getElementById("menuToggleBtn").innerHTML = ICONS.menu;
     document.getElementById("closeSettingsBtn").innerHTML = ICONS.close;
+    document.getElementById("closeAiSettingsBtn").innerHTML = ICONS.close;
     document.getElementById("uploadBtn").innerHTML = ICONS.image;
     document.getElementById("cameraBtn").innerHTML = ICONS.camera;
     document.getElementById("sendBtn").innerHTML = ICONS.send;
@@ -401,6 +444,12 @@
     const galleryInput = document.getElementById("galleryInput");
     const cameraInput = document.getElementById("cameraInput");
     const toastEl = document.getElementById("toast");
+
+    let prefs = {
+      workerUrl: localStorage.getItem("fylox_worker_url") || DEFAULT_WORKER_URL,
+      autoSpeak: localStorage.getItem("fylox_auto_speak") === "1",
+      autoSendVoice: localStorage.getItem("fylox_auto_send_voice") === "1",
+    };
 
     let sessions = [{ id: crypto.randomUUID(), title: "New Chat", messages: [] }];
     let activeSessionId = sessions[0].id;
@@ -462,100 +511,22 @@
     });
     applyTheme(localStorage.getItem("fylox_theme") || "dark");
 
-    // Live Voice Recorder & Visualizer (reacts to mic volume or TTS speech)
+    // Simple Voice controller
     const FyloxVoice = (() => {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       const btn = document.getElementById("voiceBtn");
       const labelEl = document.getElementById("voiceLabel");
-      const bars = Array.from(document.querySelectorAll("#voiceBars i"));
-
-      let recognition = null, listening = false, speaking = false, finalTranscript = "";
-      let audioCtx = null, analyser = null, micStream = null, rafId = null;
-
-      function setBars(levels) {
-        bars.forEach((bar, i) => {
-          const h = Math.max(3, Math.min(14, Math.round(levels[i] || 3)));
-          bar.style.height = `${h}px`;
-        });
-      }
-
-      function stopMeter() {
-        if (rafId) cancelAnimationFrame(rafId);
-        rafId = null;
-        if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
-        if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; analyser = null; }
-        if (!speaking) setBars([3, 3, 3, 3]);
-      }
-
-      async function startMeter() {
-        stopMeter();
-        try {
-          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          const AudioContextCls = window.AudioContext || window.webkitAudioContext;
-          audioCtx = new AudioContextCls();
-          const src = audioCtx.createMediaStreamSource(micStream);
-          analyser = audioCtx.createAnalyser();
-          analyser.fftSize = 64;
-          src.connect(analyser);
-          const data = new Uint8Array(analyser.frequencyBinCount);
-
-          const tick = () => {
-            if (!listening || !analyser) return;
-            analyser.getByteFrequencyData(data);
-            const avg = (data[1] + data[2] + data[3] + data[4]) / 4;
-            const norm = Math.min(1, avg / 130);
-            if (norm < 0.05) {
-              setBars([3, 3, 3, 3]);
-            } else {
-              const now = performance.now() * 0.015;
-              setBars([
-                4 + norm * 10 * (0.6 + 0.4 * Math.sin(now)),
-                5 + norm * 10 * (0.6 + 0.4 * Math.cos(now * 1.2)),
-                4 + norm * 10 * (0.6 + 0.4 * Math.sin(now * 0.8 + 1)),
-                3 + norm * 9 * (0.6 + 0.4 * Math.cos(now * 1.4)),
-              ]);
-            }
-            rafId = requestAnimationFrame(tick);
-          };
-          tick();
-        } catch {
-          // Fallback subtle pulse if mic analyser is blocked
-          const tick = () => {
-            if (!listening) return;
-            const t = performance.now() * 0.008;
-            setBars([5 + 4 * Math.abs(Math.sin(t)), 7 + 5 * Math.abs(Math.sin(t + 1)), 6 + 4 * Math.abs(Math.sin(t + 2)), 4 + 3 * Math.abs(Math.sin(t + 3))]);
-            rafId = requestAnimationFrame(tick);
-          };
-          tick();
-        }
-      }
-
-      function startSpeechWave() {
-        speaking = true;
-        btn.classList.add("speaking");
-        labelEl.textContent = "Speaking";
-        const tick = () => {
-          if (!speaking) return;
-          const t = performance.now() * 0.012;
-          setBars([5 + 7 * Math.abs(Math.sin(t)), 6 + 8 * Math.abs(Math.cos(t * 1.1)), 5 + 8 * Math.abs(Math.sin(t * 0.9 + 1.2)), 4 + 6 * Math.abs(Math.cos(t * 1.3))]);
-          rafId = requestAnimationFrame(tick);
-        };
-        tick();
-      }
+      let recognition = null, listening = false, finalTranscript = "";
 
       function stopSpeech() {
-        speaking = false;
-        btn.classList.remove("speaking");
         if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch {} }
-        if (!listening) { labelEl.textContent = "Voice"; setBars([3, 3, 3, 3]); }
       }
 
       function stop() {
         listening = false;
         btn.classList.remove("listening");
-        if (!speaking) labelEl.textContent = "Voice";
+        labelEl.textContent = "Voice";
         if (recognition) { try { recognition.stop(); } catch {} }
-        stopMeter();
       }
 
       function detectLang(hint = "") {
@@ -564,11 +535,11 @@
         return "en-US";
       }
 
-      function toggle({ inputEl, toast } = {}) {
-        if (speaking) { stopSpeech(); return; }
-        if (listening) { stop(); return; }
+      function toggle({ inputEl, onDone, toast } = {}) {
+        if (listening) return stop();
         if (!SR) return toast?.("Voice input isn't supported in this browser");
 
+        stopSpeech();
         finalTranscript = "";
         const baseText = (inputEl?.value || "").trim();
         recognition = new SR();
@@ -576,12 +547,7 @@
         recognition.interimResults = true;
         recognition.continuous = false;
 
-        recognition.onstart = () => {
-          listening = true;
-          btn.classList.add("listening");
-          labelEl.textContent = "Listening";
-          startMeter();
-        };
+        recognition.onstart = () => { listening = true; btn.classList.add("listening"); labelEl.textContent = "Listening"; };
         recognition.onresult = (event) => {
           let interim = "", builtFinal = "";
           for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -599,23 +565,22 @@
           if (event?.error !== "aborted") toast?.(`Voice error: ${event?.error || "unknown"}`);
           stop();
         };
-        recognition.onend = () => stop();
+        recognition.onend = () => {
+          const hadFinal = Boolean(finalTranscript.trim());
+          stop();
+          if (hadFinal && prefs.autoSendVoice) onDone?.();
+        };
 
         try { recognition.start(); } catch { toast?.("Could not start microphone"); stop(); }
       }
 
       function speak(text) {
         if (!("speechSynthesis" in window) || !text) return;
-        stop();
         stopSpeech();
         const clean = text.replace(/[*_`#>-]+/g, " ").replace(/\s+/g, " ").trim();
         if (!clean) return;
         const utter = new SpeechSynthesisUtterance(clean);
         utter.lang = /[а-яА-Я]/.test(clean) ? "bg-BG" : "en-US";
-        utter.rate = 1.03;
-        utter.onstart = startSpeechWave;
-        utter.onend = stopSpeech;
-        utter.onerror = stopSpeech;
         window.speechSynthesis.speak(utter);
       }
 
@@ -764,15 +729,16 @@
     });
 
     async function callWorker(text, historyPayload, imagesToSend, targetMsg) {
-      if (!WORKER_URL || WORKER_URL.includes("YOUR_SUBDOMAIN")) {
+      const url = (prefs.workerUrl || "").trim();
+      if (!url || url.includes("YOUR_SUBDOMAIN")) {
         targetMsg.isError = true;
-        targetMsg.content = "Error: Set WORKER_URL to your real Cloudflare Worker URL.";
+        targetMsg.content = "Error: Set your Cloudflare Worker URL in Settings → Fylox AI Settings.";
         return;
       }
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 28000);
       try {
-        const res = await fetch(WORKER_URL, {
+        const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ message: text, history: historyPayload, images: imagesToSend }),
@@ -788,6 +754,7 @@
         } else {
           targetMsg.isError = false;
           targetMsg.content = data.reply || data.response || "No response";
+          if (prefs.autoSpeak) FyloxVoice.speak(targetMsg.content);
         }
       } catch (err) {
         clearTimeout(timer);
@@ -860,6 +827,7 @@
     };
     document.getElementById("clearBtn").onclick = () => { getActiveSession().messages = []; renderAll(); };
 
+    // Settings panel + clamped hover-only L/R drag
     const settingsPanel = document.getElementById("settingsPanel");
     const settingsHandle = document.getElementById("settingsHandle");
     document.getElementById("settingsBtn").onclick = (e) => { e.stopPropagation(); settingsPanel.classList.toggle("open"); };
@@ -871,23 +839,60 @@
 
     (() => {
       const isDesktopHover = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-      let hovering = false, dragging = false, startX = 0, startOffset = 0;
+      let hovering = false, dragging = false, startX = 0, startOffset = 0, baseLeft = 0, baseRight = 0;
+
       settingsPanel.addEventListener("mouseenter", () => { if (!isDesktopHover()) return; hovering = true; settingsPanel.classList.add("is-hover-draggable"); });
       settingsPanel.addEventListener("mouseleave", () => { hovering = false; dragging = false; settingsPanel.classList.remove("is-hover-draggable"); });
       settingsHandle.addEventListener("mousedown", (e) => {
-        if (!isDesktopHover() || !hovering) return;
-        dragging = true; startX = e.clientX; startOffset = Number(settingsPanel.dataset.offsetX || 0); e.preventDefault();
+        if (!isDesktopHover() || !hovering || e.target.closest("button")) return;
+        const rect = settingsPanel.getBoundingClientRect();
+        startOffset = Number(settingsPanel.dataset.offsetX || 0);
+        baseLeft = rect.left - startOffset;
+        baseRight = rect.right - startOffset;
+        dragging = true; startX = e.clientX;
+        e.preventDefault();
       });
       window.addEventListener("mousemove", (e) => {
         if (!dragging) return;
-        const nextX = startOffset + (e.clientX - startX);
-        settingsPanel.dataset.offsetX = String(nextX);
-        settingsPanel.style.transform = `translateX(${nextX}px)`;
+        const rawNext = startOffset + (e.clientX - startX);
+        const minX = 12 - baseLeft;
+        const maxX = (window.innerWidth - 12) - baseRight;
+        const clampedX = Math.max(minX, Math.min(maxX, rawNext));
+        settingsPanel.dataset.offsetX = String(clampedX);
+        settingsPanel.style.transform = `translateX(${clampedX}px)`;
       });
       window.addEventListener("mouseup", () => { dragging = false; });
     })();
 
-    document.getElementById("voiceBtn").onclick = () => FyloxVoice.toggle({ inputEl: promptInput, toast: showToast });
+    // Fylox AI Settings modal
+    const aiModal = document.getElementById("aiSettingsModal");
+    const workerUrlInput = document.getElementById("workerUrlInput");
+    const autoSpeakToggle = document.getElementById("autoSpeakToggle");
+    const autoSendVoiceToggle = document.getElementById("autoSendVoiceToggle");
+
+    function closeAiModal() { aiModal.classList.remove("open"); aiModal.setAttribute("aria-hidden", "true"); }
+    document.getElementById("openAiSettingsBtn").onclick = () => {
+      settingsPanel.classList.remove("open");
+      workerUrlInput.value = prefs.workerUrl;
+      autoSpeakToggle.checked = prefs.autoSpeak;
+      autoSendVoiceToggle.checked = prefs.autoSendVoice;
+      aiModal.classList.add("open");
+      aiModal.setAttribute("aria-hidden", "false");
+    };
+    document.getElementById("closeAiSettingsBtn").onclick = closeAiModal;
+    document.getElementById("cancelAiSettingsBtn").onclick = closeAiModal;
+    document.getElementById("saveAiSettingsBtn").onclick = () => {
+      prefs.workerUrl = (workerUrlInput.value || "").trim() || DEFAULT_WORKER_URL;
+      prefs.autoSpeak = autoSpeakToggle.checked;
+      prefs.autoSendVoice = autoSendVoiceToggle.checked;
+      localStorage.setItem("fylox_worker_url", prefs.workerUrl);
+      localStorage.setItem("fylox_auto_speak", prefs.autoSpeak ? "1" : "0");
+      localStorage.setItem("fylox_auto_send_voice", prefs.autoSendVoice ? "1" : "0");
+      closeAiModal();
+      showToast("Settings saved");
+    };
+
+    document.getElementById("voiceBtn").onclick = () => FyloxVoice.toggle({ inputEl: promptInput, onDone: sendMessage, toast: showToast });
     document.getElementById("uploadBtn").onclick = () => galleryInput.click();
     document.getElementById("cameraBtn").onclick = () => cameraInput.click();
     galleryInput.onchange = (e) => { handleFiles(e.target.files); e.target.value = ""; };
