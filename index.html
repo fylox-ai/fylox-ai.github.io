@@ -276,6 +276,7 @@
     .bubble-role { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 4px; }
     .bubble.user { align-self: flex-end; max-width: 82%; background: var(--user-bg); }
     .bubble.ai { align-self: stretch; background: var(--ai-bg); }
+    .bubble.error { border-color: rgba(251, 113, 133, 0.55); }
 
     .code-card { margin-top: 8px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: rgba(0,0,0,0.45); }
     .code-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(255,255,255,0.04); font-size: 11px; color: var(--muted); }
@@ -335,7 +336,8 @@
       box-shadow: 0 0 20px var(--accent-glow); flex-shrink: 0;
       transition: transform 0.18s var(--ease);
     }
-    .send-orb:hover { transform: scale(1.07); }
+    .send-orb:hover:not(:disabled) { transform: scale(1.07); }
+    .send-orb:disabled { opacity: 0.6; cursor: wait; }
     .status-line { text-align: center; font-size: 11px; color: var(--muted); }
 
     .voice-controls-strip {
@@ -487,8 +489,8 @@
         <button type="button" class="btn" id="settings-close" style="padding:4px 9px;">✕</button>
       </div>
       <label class="modal-row">
-        <span>Endpoint URL (optional backend proxy)</span>
-        <input type="text" id="cfg-endpoint" placeholder="https://your-worker.example/api" />
+        <span>Endpoint URL (Cloudflare Worker)</span>
+        <input type="text" id="cfg-endpoint" placeholder="https://fylox-ai.<sub}.workers.dev" />
       </label>
       <label class="modal-row">
         <span>Response Mode</span>
@@ -546,7 +548,7 @@
       const sidebar = $("sidebar"), resizer = $("sidebar-resizer"), historyList = $("history-list");
       const hero = $("hero"), messagesEl = $("messages"), composerWrap = $("composer-wrap");
       const composer = $("composer"), voiceBtn = $("btn-voice"), voiceControls = $("voice-controls");
-      const input = $("prompt-input"), waveCanvas = $("inline-wave"), wCtx = waveCanvas.getContext("2d");
+      const input = $("prompt-input"), sendBtn = $("btn-send"), waveCanvas = $("inline-wave"), wCtx = waveCanvas.getContext("2d");
       const statusLine = $("status-line"), modeLabel = $("mode-label");
       const toolboxBtn = $("btn-toolbox"), toolboxMenu = $("toolbox-menu"), themeMenu = $("theme-menu");
       const themeBadge = $("theme-badge"), layoutBadge = $("layout-badge"), dock = $("dock");
@@ -561,6 +563,7 @@
       let activeId = chats[0].id;
       let forceHome = false;
       let layoutEdit = false;
+      let sending = false;
 
       const saveChats = () => storage.set(CHAT_KEY, JSON.stringify(chats));
       const activeChat = () => chats.find((c) => c.id === activeId) || chats[0];
@@ -634,7 +637,7 @@
         const c = activeChat();
         messagesEl.innerHTML = (c && c.messages.length)
           ? c.messages.map((m) => `
-              <div class="bubble ${m.role}">
+              <div class="bubble ${m.role} ${m.error ? "error" : ""}">
                 <div class="bubble-role">${m.role === "user" ? "You" : "Fylox AI"}</div>
                 ${formatReply(m.text)}
               </div>
@@ -648,7 +651,7 @@
         const clean = prompt.trim();
         const lower = clean.toLowerCase();
         if (/^(hi|hello|hey|yo|sup|how are you+|how r u)\b/.test(lower)) {
-          return "Doing good! Local **Code Stub** is active right now — ask a question, talk in **Voice**, or connect an **Endpoint URL** in **Toolbox → Settings** for live AI.";
+          return "I'm good! **Code Stub** is active right now — connect your Cloudflare Worker URL in **Toolbox → Settings** and switch to **Live API** for full AI replies.";
         }
         if (/^(time|what time is it)\b/.test(lower)) return `Current local time: **${new Date().toLocaleTimeString()}**.`;
         const mathMatch = lower.match(/^(-?\d+(?:\.\d+)?)\s*([+\-*/])\s*(-?\d+(?:\.\d+)?)$/);
@@ -657,23 +660,25 @@
           const val = op === "+" ? a + b : op === "-" ? a - b : op === "*" ? a * b : (b === 0 ? "undefined" : a / b);
           return `**${a} ${op} ${b} = ${val}**`;
         }
-        if (/\b(html button|button snippet|ui card|navbar snippet)\b/.test(lower)) {
-          const safe = clean.replace(/[<>&"]/g, "");
-          return `Starter snippet:\n\`\`\`html\n<button class="fylox-btn">${safe}</button>\n\`\`\``;
-        }
-        return `Heard: **"${esc(clean)}"** — stub mode is on. Add an **Endpoint URL** in **Toolbox → Settings** for full AI replies.`;
+        return `Stub mode is active (no Worker connected yet). Open **Toolbox → Settings** to add your endpoint URL.`;
       }
 
-      async function generateReply(prompt) {
-        if (cfg.mode === "live" && cfg.endpoint.trim()) {
-          const res = await fetch(cfg.endpoint.trim(), {
+      async function generateReply(prompt, historyBeforeSend) {
+        const endpoint = cfg.endpoint.trim();
+        if (cfg.mode === "live") {
+          if (!endpoint) {
+            throw new Error("Live API is selected, but Endpoint URL is empty in Toolbox → Settings.");
+          }
+          const res = await fetch(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ prompt })
+            body: JSON.stringify({ prompt, messages: historyBeforeSend })
           });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const data = await res.json();
-          return data.reply || "Empty response.";
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.error || ("HTTP " + res.status));
+          }
+          return data.reply || data.response || "Empty response.";
         }
         return buildStubReply(prompt);
       }
@@ -875,26 +880,41 @@
       };
 
       async function sendPrompt(fromVoice = false) {
+        if (sending) return;
         const text = input.value.trim();
         if (!text) return;
+
+        sending = true;
+        sendBtn.disabled = true;
         forceHome = false;
+
         const c = activeChat();
+        const historyBeforeSend = c.messages.slice(-10).map((m) => ({
+          role: m.role === "ai" ? "assistant" : "user",
+          content: m.text
+        }));
+
         if (c.title === "New Chat") c.title = text.slice(0, 26);
         c.messages.push({ role: "user", text });
         input.value = "";
         input.style.height = "auto";
         saveChats(); renderHistory(); renderMessages();
         statusLine.textContent = fromVoice ? "Voice Room: Thinking..." : "Generating...";
+
         try {
-          const reply = await generateReply(text);
+          const reply = await generateReply(text, historyBeforeSend);
           c.messages.push({ role: "ai", text: reply });
           saveChats(); renderMessages();
           statusLine.textContent = "Done";
           if (fromVoice && roomActive) speakReply(reply);
         } catch (err) {
-          c.messages.push({ role: "ai", text: "Error:\n```text\n" + err.message + "\n```" });
+          const msg = err?.message || "Request failed";
+          c.messages.push({ role: "ai", text: "Error:\n```text\n" + msg + "\n```", error: true });
           saveChats(); renderMessages();
-          statusLine.textContent = "Error — check Settings or Console";
+          statusLine.textContent = "Error — check Settings or Worker";
+        } finally {
+          sending = false;
+          sendBtn.disabled = false;
         }
       }
 
