@@ -13,12 +13,12 @@
       --accent: #10e08a;
       --accent-soft: rgba(16, 224, 138, 0.18);
       --accent-glow: rgba(16, 224, 138, 0.45);
-      --pill-bg: rgba(5, 19, 24, 0.86);
+      --pill-bg: rgba(5, 19, 24, 0.9);
       --border: rgba(52, 211, 153, 0.24);
       --text: #eefcf6;
       --muted: #8ab8a8;
       --user-bg: rgba(16, 185, 129, 0.2);
-      --ai-bg: rgba(5, 22, 20, 0.84);
+      --ai-bg: rgba(5, 22, 20, 0.86);
     }
 
     body.theme-cyan {
@@ -68,7 +68,6 @@
       display: flex;
     }
 
-    /* Left Sidebar (like Nexo shot) */
     .sidebar {
       width: 220px;
       flex-shrink: 0;
@@ -155,11 +154,6 @@
       border-radius: 6px;
     }
 
-    .history-del:hover {
-      color: #fff;
-      background: rgba(255, 255, 255, 0.08);
-    }
-
     .sidebar-footer {
       border-top: 1px solid var(--border);
       padding-top: 8px;
@@ -170,7 +164,6 @@
       color: var(--muted);
     }
 
-    /* Main Column */
     .main {
       flex: 1;
       min-width: 0;
@@ -188,6 +181,7 @@
       background: var(--topbar-bg);
       border-bottom: 1px solid var(--border);
       backdrop-filter: blur(10px);
+      z-index: 20;
     }
 
     .topbar-left, .topbar-right {
@@ -207,12 +201,13 @@
       cursor: pointer;
     }
 
-    .icon-btn:hover {
+    .icon-btn:hover, .icon-btn.active {
       background: var(--accent-soft);
       border-color: var(--accent);
     }
 
     .stage {
+      position: relative;
       flex: 1;
       min-height: 0;
       display: flex;
@@ -223,18 +218,18 @@
     }
 
     .hero {
-      margin-top: 11vh;
+      margin-top: 10vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 14px;
       text-align: center;
       user-select: none;
+      padding: 12px 18px;
+      border-radius: 18px;
     }
 
-    .hero.hidden {
-      display: none;
-    }
+    .hero.hidden { display: none; }
 
     .logo-mark {
       width: 58px;
@@ -268,9 +263,7 @@
       padding: 8px 6px 14px;
     }
 
-    .messages.active {
-      display: flex;
-    }
+    .messages.active { display: flex; }
 
     .bubble {
       padding: 12px 14px;
@@ -329,24 +322,45 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
-    /* Bottom Pill Input Bar (like Nexo shot) */
     .composer-wrap {
       width: 100%;
       max-width: 680px;
       display: flex;
       flex-direction: column;
       gap: 7px;
+      z-index: 15;
     }
 
     .composer {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 7px 8px 7px 18px;
+      gap: 8px;
+      padding: 7px 8px 7px 12px;
       border-radius: 999px;
       background: var(--pill-bg);
       border: 1px solid var(--border);
       box-shadow: 0 0 26px rgba(16, 224, 138, 0.16);
+    }
+
+    .drag-handle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: grab;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      touch-action: none;
+    }
+
+    body.layout-edit .drag-handle,
+    body.layout-edit .hero {
+      outline: 2px dashed var(--accent);
+      cursor: grab;
     }
 
     .composer textarea {
@@ -381,11 +395,10 @@
       color: var(--muted);
     }
 
-    /* Optional Draggable Studio Dock */
     .dock {
       position: fixed;
       right: 18px;
-      bottom: 84px;
+      bottom: 92px;
       z-index: 50;
       width: 320px;
       display: none;
@@ -397,9 +410,7 @@
       overflow: hidden;
     }
 
-    .dock.open {
-      display: flex;
-    }
+    .dock.open { display: flex; }
 
     .dock-header {
       padding: 9px 12px;
@@ -445,13 +456,14 @@
           <button type="button" class="icon-btn" id="btn-home">Home</button>
         </div>
         <div class="topbar-right">
+          <button type="button" class="icon-btn" id="btn-layout">Drag Layout: OFF</button>
           <button type="button" class="icon-btn" id="btn-theme">Theme</button>
           <button type="button" class="icon-btn" id="btn-export">Export</button>
           <button type="button" class="icon-btn" id="btn-dock">Dock</button>
         </div>
       </header>
 
-      <section class="stage">
+      <section class="stage" id="stage">
         <div class="hero" id="hero">
           <div class="logo-mark">F</div>
           <h1>Welcome to Fylox AI</h1>
@@ -459,12 +471,13 @@
 
         <div class="messages" id="messages"></div>
 
-        <div class="composer-wrap">
+        <div class="composer-wrap" id="composer-wrap">
           <form class="composer" id="composer">
+            <button type="button" class="drag-handle" id="composer-handle" title="Drag message bar">⋮⋮</button>
             <textarea id="prompt-input" rows="1" placeholder="Ask anything..."></textarea>
             <button type="submit" class="send-orb" id="btn-send" title="Send">➤</button>
           </form>
-          <div class="status-line" id="status-line">Ready • Enter to send, Shift+Enter for new line</div>
+          <div class="status-line" id="status-line">Ready • Turn on Drag Layout to move the bar</div>
         </div>
       </section>
     </main>
@@ -477,57 +490,51 @@
     </div>
     <div class="dock-body">
       <button type="button" class="icon-btn" id="dock-mode">Toggle Mode (Stub / Endpoint)</button>
-      <button type="button" class="icon-btn" id="dock-reset">Reset Dock Position</button>
+      <button type="button" class="icon-btn" id="dock-reset">Reset All Positions</button>
       <div id="dock-endpoint-info" style="color:var(--muted);">Endpoint: not set</div>
     </div>
   </section>
 
   <script>
     document.addEventListener("DOMContentLoaded", () => {
-      const STORAGE_KEY = "fylox_nexo_chats_v1";
-      const ENDPOINT_URL = ""; // Optional: your backend/proxy URL
+      const CHAT_KEY = "fylox_nexo_chats_v1";
+      const LAYOUT_KEY = "fylox_layout_pos_v1";
+      const ENDPOINT_URL = "";
 
       const sidebar = document.getElementById("sidebar");
       const historyList = document.getElementById("history-list");
       const hero = document.getElementById("hero");
       const messagesEl = document.getElementById("messages");
       const composer = document.getElementById("composer");
+      const composerWrap = document.getElementById("composer-wrap");
+      const composerHandle = document.getElementById("composer-handle");
       const input = document.getElementById("prompt-input");
       const statusLine = document.getElementById("status-line");
       const modeLabel = document.getElementById("mode-label");
+      const layoutBtn = document.getElementById("btn-layout");
       const dock = document.getElementById("dock");
       const dockHeader = document.getElementById("dock-header");
 
       let useLiveEndpoint = false;
+      let layoutEdit = false;
       let chats = loadChats();
       let activeId = chats[0]?.id || createChat(false);
 
       function loadChats() {
         try {
-          const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          const data = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]");
           return Array.isArray(data) ? data : [];
-        } catch {
-          return [];
-        }
+        } catch { return []; }
       }
-
-      function saveChats() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
-      }
-
-      function getActiveChat() {
-        return chats.find((c) => c.id === activeId) || chats[0];
-      }
+      function saveChats() { localStorage.setItem(CHAT_KEY, JSON.stringify(chats)); }
+      function getActiveChat() { return chats.find((c) => c.id === activeId) || chats[0]; }
 
       function createChat(render = true) {
         const id = "chat_" + Date.now();
         chats.unshift({ id, title: "New Chat", messages: [] });
         activeId = id;
         saveChats();
-        if (render) {
-          renderHistory();
-          renderMessages();
-        }
+        if (render) { renderHistory(); renderMessages(); }
         return id;
       }
 
@@ -541,20 +548,11 @@
         const parts = String(text).split(/```([\w-]*)\n([\s\S]*?)```/g);
         let html = "";
         for (let i = 0; i < parts.length; i += 3) {
-          if (parts[i]) {
-            html += `<div style="white-space:pre-wrap;">${escapeHtml(parts[i])}</div>`;
-          }
+          if (parts[i]) html += `<div style="white-space:pre-wrap;">${escapeHtml(parts[i])}</div>`;
           if (parts[i + 2] !== undefined) {
             const lang = parts[i + 1] || "code";
             const code = escapeHtml(parts[i + 2].trim());
-            html += `
-              <div class="code-card">
-                <div class="code-bar">
-                  <span>${escapeHtml(lang)}</span>
-                  <button type="button" class="copy-btn">Copy</button>
-                </div>
-                <pre><code>${code}</code></pre>
-              </div>`;
+            html += `<div class="code-card"><div class="code-bar"><span>${escapeHtml(lang)}</span><button type="button" class="copy-btn">Copy</button></div><pre><code>${code}</code></pre></div>`;
           }
         }
         return html;
@@ -581,10 +579,7 @@
         for (const c of chats) {
           const row = document.createElement("div");
           row.className = `history-row ${c.id === activeId ? "active" : ""}`;
-          row.innerHTML = `
-            <button type="button" class="history-btn" data-id="${c.id}">${escapeHtml(c.title)}</button>
-            <button type="button" class="history-del" data-del="${c.id}">✕</button>
-          `;
+          row.innerHTML = `<button type="button" class="history-btn" data-id="${c.id}">${escapeHtml(c.title)}</button><button type="button" class="history-del" data-del="${c.id}">✕</button>`;
           historyList.appendChild(row);
         }
       }
@@ -630,14 +625,90 @@
         }
       }
 
-      // Buttons
-      document.getElementById("btn-toggle-sidebar").addEventListener("click", () => {
-        sidebar.classList.toggle("collapsed");
+      // Free drag helper (saved in localStorage)
+      function loadLayout() {
+        try { return JSON.parse(localStorage.getItem(LAYOUT_KEY) || "{}"); } catch { return {}; }
+      }
+      function saveLayout(pos) { localStorage.setItem(LAYOUT_KEY, JSON.stringify(pos)); }
+
+      function applySavedLayout() {
+        const pos = loadLayout();
+        for (const [id, coords] of Object.entries(pos)) {
+          const el = document.getElementById(id);
+          if (!el || !coords) continue;
+          el.style.position = "fixed";
+          el.style.left = coords.left + "px";
+          el.style.top = coords.top + "px";
+          el.style.right = "auto";
+          el.style.bottom = "auto";
+          el.style.margin = "0";
+        }
+      }
+
+      function enableFreeDrag(handleEl, targetEl, requireEditMode = false) {
+        let active = false, dx = 0, dy = 0;
+        handleEl.addEventListener("pointerdown", (e) => {
+          if (requireEditMode && !layoutEdit) return;
+          if (e.target.closest("button") && e.target !== handleEl) return;
+          active = true;
+          const r = targetEl.getBoundingClientRect();
+          dx = e.clientX - r.left;
+          dy = e.clientY - r.top;
+          targetEl.style.position = "fixed";
+          targetEl.style.left = r.left + "px";
+          targetEl.style.top = r.top + "px";
+          targetEl.style.right = "auto";
+          targetEl.style.bottom = "auto";
+          targetEl.style.margin = "0";
+          handleEl.setPointerCapture(e.pointerId);
+        });
+        window.addEventListener("pointermove", (e) => {
+          if (!active) return;
+          const left = Math.max(8, Math.min(window.innerWidth - targetEl.offsetWidth - 8, e.clientX - dx));
+          const top = Math.max(54, Math.min(window.innerHeight - targetEl.offsetHeight - 8, e.clientY - dy));
+          targetEl.style.left = left + "px";
+          targetEl.style.top = top + "px";
+        });
+        window.addEventListener("pointerup", () => {
+          if (!active) return;
+          active = false;
+          const pos = loadLayout();
+          pos[targetEl.id] = { left: parseFloat(targetEl.style.left), top: parseFloat(targetEl.style.top) };
+          saveLayout(pos);
+        });
+      }
+
+      enableFreeDrag(composerHandle, composerWrap, false); // always draggable by ⋮⋮ handle
+      enableFreeDrag(hero, hero, true);                  // draggable when Drag Layout is ON
+      enableFreeDrag(dockHeader, dock, false);
+
+      layoutBtn.addEventListener("click", () => {
+        layoutEdit = !layoutEdit;
+        document.body.classList.toggle("layout-edit", layoutEdit);
+        layoutBtn.classList.toggle("active", layoutEdit);
+        layoutBtn.textContent = layoutEdit ? "Drag Layout: ON" : "Drag Layout: OFF";
+        statusLine.textContent = layoutEdit
+          ? "Drag ⋮⋮ on the message bar or drag Welcome banner. Positions save automatically."
+          : "Layout locked — normal typing active.";
       });
-      document.getElementById("btn-home").addEventListener("click", () => {
-        hero.classList.remove("hidden");
-        messagesEl.classList.remove("active");
+
+      document.getElementById("dock-reset").addEventListener("click", () => {
+        localStorage.removeItem(LAYOUT_KEY);
+        for (const id of ["composer-wrap", "hero", "dock"]) {
+          const el = document.getElementById(id);
+          el.style.position = "";
+          el.style.left = "";
+          el.style.top = "";
+          el.style.right = "";
+          el.style.bottom = "";
+          el.style.margin = "";
+        }
+        statusLine.textContent = "Positions reset.";
       });
+
+      // Standard buttons
+      document.getElementById("btn-toggle-sidebar").addEventListener("click", () => sidebar.classList.toggle("collapsed"));
+      document.getElementById("btn-home").addEventListener("click", () => { hero.classList.remove("hidden"); messagesEl.classList.remove("active"); });
       document.getElementById("btn-new-chat").addEventListener("click", () => createChat(true));
       document.getElementById("btn-clear").addEventListener("click", () => {
         const chat = getActiveChat();
@@ -646,9 +717,7 @@
         saveChats();
         renderMessages();
       });
-      document.getElementById("btn-theme").addEventListener("click", () => {
-        document.body.classList.toggle("theme-cyan");
-      });
+      document.getElementById("btn-theme").addEventListener("click", () => document.body.classList.toggle("theme-cyan"));
       document.getElementById("btn-export").addEventListener("click", () => {
         const chat = getActiveChat();
         if (!chat) return;
@@ -664,11 +733,8 @@
       historyList.addEventListener("click", (e) => {
         const id = e.target.dataset.id;
         const del = e.target.dataset.del;
-        if (id) {
-          activeId = id;
-          renderHistory();
-          renderMessages();
-        } else if (del) {
+        if (id) { activeId = id; renderHistory(); renderMessages(); }
+        else if (del) {
           chats = chats.filter((c) => c.id !== del);
           if (!chats.length) createChat(false);
           else if (activeId === del) activeId = chats[0].id;
@@ -682,24 +748,13 @@
         const btn = e.target.closest(".copy-btn");
         if (!btn) return;
         const code = btn.closest(".code-card")?.querySelector("pre code")?.innerText || "";
-        try {
-          await navigator.clipboard.writeText(code);
-          btn.textContent = "Copied";
-        } catch {
-          btn.textContent = "Failed";
-        }
+        try { await navigator.clipboard.writeText(code); btn.textContent = "Copied"; }
+        catch { btn.textContent = "Failed"; }
         setTimeout(() => (btn.textContent = "Copy"), 1200);
       });
 
-      // Dock controls & drag
       document.getElementById("btn-dock").addEventListener("click", () => dock.classList.toggle("open"));
       document.getElementById("dock-close").addEventListener("click", () => dock.classList.remove("open"));
-      document.getElementById("dock-reset").addEventListener("click", () => {
-        dock.style.left = "auto";
-        dock.style.top = "auto";
-        dock.style.right = "18px";
-        dock.style.bottom = "84px";
-      });
       document.getElementById("dock-mode").addEventListener("click", () => {
         if (!ENDPOINT_URL) {
           useLiveEndpoint = false;
@@ -711,44 +766,18 @@
         modeLabel.textContent = useLiveEndpoint ? "Live API" : "Code Stub";
       });
 
-      let dragging = false, dx = 0, dy = 0;
-      dockHeader.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("button")) return;
-        dragging = true;
-        const r = dock.getBoundingClientRect();
-        dx = e.clientX - r.left;
-        dy = e.clientY - r.top;
-        dock.style.left = r.left + "px";
-        dock.style.top = r.top + "px";
-        dock.style.right = "auto";
-        dock.style.bottom = "auto";
-        dockHeader.setPointerCapture(e.pointerId);
-      });
-      window.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        dock.style.left = Math.max(8, Math.min(window.innerWidth - dock.offsetWidth - 8, e.clientX - dx)) + "px";
-        dock.style.top = Math.max(54, Math.min(window.innerHeight - dock.offsetHeight - 8, e.clientY - dy)) + "px";
-      });
-      window.addEventListener("pointerup", () => (dragging = false));
-
-      // Input auto-grow + Enter to send
       input.addEventListener("input", () => {
         input.style.height = "auto";
         input.style.height = Math.min(110, input.scrollHeight) + "px";
       });
       input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-          e.preventDefault();
-          sendPrompt();
-        }
+        if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendPrompt(); }
       });
-      composer.addEventListener("submit", (e) => {
-        e.preventDefault();
-        sendPrompt();
-      });
+      composer.addEventListener("submit", (e) => { e.preventDefault(); sendPrompt(); });
 
       renderHistory();
       renderMessages();
+      applySavedLayout();
     });
   </script>
 </body>
