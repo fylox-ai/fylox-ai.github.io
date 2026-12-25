@@ -61,6 +61,22 @@
       --ai-bg: rgba(24, 7, 13, 0.92);
     }
 
+    body.theme-dark {
+      --bg-0: #050608;
+      --bg-1: #0c0f14;
+      --sidebar-bg: #06070a;
+      --topbar-bg: rgba(10, 12, 17, 0.86);
+      --accent: #94a3b8;
+      --accent-soft: rgba(148, 163, 184, 0.16);
+      --accent-glow: rgba(148, 163, 184, 0.32);
+      --pill-bg: rgba(11, 14, 20, 0.95);
+      --border: rgba(148, 163, 184, 0.25);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --user-bg: rgba(71, 85, 105, 0.36);
+      --ai-bg: rgba(15, 19, 26, 0.94);
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
     html, body { width: 100%; height: 100%; overflow: hidden; color: var(--text); background: var(--bg-0); }
 
@@ -270,6 +286,22 @@
       background: transparent; color: var(--muted); font-size: 13px; cursor: grab; flex-shrink: 0;
       display: grid; place-items: center; touch-action: none;
     }
+    .voice-btn {
+      height: 30px; padding: 0 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+      color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+    .voice-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .voice-btn.listening {
+      border-color: var(--accent); background: var(--accent-soft);
+      box-shadow: 0 0 16px var(--accent-glow); animation: pulseVoice 1.2s infinite;
+    }
+    @keyframes pulseVoice {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
     body.layout-edit .drag-handle, body.layout-edit .hero { outline: 2px dashed var(--accent); cursor: grab; }
 
     .composer textarea {
@@ -340,10 +372,13 @@
         <div class="composer-wrap" id="composer-wrap">
           <form class="composer" id="composer" action="javascript:void(0)">
             <button type="button" class="drag-handle" id="composer-handle" title="Drag message bar">⋮⋮</button>
+            <button type="button" class="voice-btn" id="btn-voice" title="Voice Room (Speak to AI)" aria-pressed="false">
+              <span>🎙️</span><span>Voice</span>
+            </button>
             <textarea id="prompt-input" rows="1" placeholder="Ask anything..."></textarea>
             <button type="submit" class="send-orb" id="btn-send" title="Send">➤</button>
           </form>
-          <div class="status-line" id="status-line">Ready • Type anywhere or drag ⋮⋮</div>
+          <div class="status-line" id="status-line">Ready • Voice Room ready • Type anywhere or drag ⋮⋮</div>
         </div>
       </section>
     </main>
@@ -377,7 +412,7 @@
     </button>
   </div>
 
-  <!-- Theme chooser submenu (4 themes + X close) -->
+  <!-- Theme chooser submenu (5 themes + X close) -->
   <div class="menu" id="theme-menu" role="menu">
     <div class="menu-header">
       <span>Choose Theme</span>
@@ -399,6 +434,10 @@
       <span>Crimson</span>
       <span class="swatch" style="background:#fb7185;color:#fb7185;"></span>
     </button>
+    <button type="button" class="menu-item" data-theme="dark">
+      <span>Dark</span>
+      <span class="swatch" style="background:#94a3b8;color:#94a3b8;"></span>
+    </button>
   </div>
 
   <!-- Settings modal -->
@@ -417,6 +456,13 @@
         <select id="cfg-mode">
           <option value="stub">Code Stub</option>
           <option value="live">Live API</option>
+        </select>
+      </label>
+      <label class="modal-row">
+        <span>Voice Room Replies</span>
+        <select id="cfg-speak">
+          <option value="on">Speak AI answers (TTS)</option>
+          <option value="off">Text only</option>
         </select>
       </label>
       <div style="display:flex;gap:8px;justify-content:flex-end;">
@@ -440,10 +486,16 @@
 
   <script>
     (() => {
-      const CHAT_KEY = "fylox_nexo_chats_v4";
-      const LAYOUT_KEY = "fylox_layout_pos_v4";
-      const CFG_KEY = "fylox_cfg_v4";
-      const THEMES = { emerald: "Emerald", cyan: "Cyan", violet: "Violet", crimson: "Crimson" };
+      const CHAT_KEY = "fylox_nexo_chats_v5";
+      const LAYOUT_KEY = "fylox_layout_pos_v5";
+      const CFG_KEY = "fylox_cfg_v5";
+      const THEMES = {
+        emerald: "Emerald",
+        cyan: "Cyan",
+        violet: "Violet",
+        crimson: "Crimson",
+        dark: "Dark"
+      };
 
       const storage = {
         get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -454,12 +506,12 @@
       const $ = (id) => document.getElementById(id);
       const sidebar = $("sidebar"), resizer = $("sidebar-resizer"), historyList = $("history-list");
       const hero = $("hero"), messagesEl = $("messages"), composerWrap = $("composer-wrap");
-      const composer = $("composer"), composerHandle = $("composer-handle"), input = $("prompt-input");
-      const statusLine = $("status-line"), modeLabel = $("mode-label");
+      const composer = $("composer"), composerHandle = $("composer-handle"), voiceBtn = $("btn-voice");
+      const input = $("prompt-input"), statusLine = $("status-line"), modeLabel = $("mode-label");
       const toolboxBtn = $("btn-toolbox"), toolboxMenu = $("toolbox-menu"), themeMenu = $("theme-menu");
       const themeBadge = $("theme-badge"), layoutBadge = $("layout-badge"), dock = $("dock");
 
-      let cfg = { endpoint: "", mode: "stub", theme: "emerald", sidebarWidth: 240 };
+      let cfg = { endpoint: "", mode: "stub", theme: "emerald", speak: "on", sidebarWidth: 240 };
       try { Object.assign(cfg, JSON.parse(storage.get(CFG_KEY) || "{}")); } catch {}
       const saveCfg = () => storage.set(CFG_KEY, JSON.stringify(cfg));
 
@@ -477,7 +529,7 @@
       function applyTheme(t) {
         const key = THEMES[t] ? t : "emerald";
         cfg.theme = key;
-        document.body.classList.remove("theme-cyan", "theme-violet", "theme-crimson");
+        document.body.classList.remove("theme-cyan", "theme-violet", "theme-crimson", "theme-dark");
         if (key !== "emerald") document.body.classList.add("theme-" + key);
         themeBadge.textContent = THEMES[key];
         themeMenu.querySelectorAll("[data-theme]").forEach((btn) => {
@@ -492,11 +544,19 @@
         $("dock-endpoint-info").textContent = cfg.endpoint ? ("Endpoint: " + cfg.endpoint) : "Endpoint: not set";
       }
 
+      function formatInline(str) {
+        return esc(str)
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/`([^`]+)`/g, "<code style=\"padding:1px 5px;border-radius:5px;background:rgba(255,255,255,0.08);\">$1</code>");
+      }
+
       function formatReply(text) {
         const parts = String(text).split(/```([\w-]*)\n([\s\S]*?)```/g);
         let html = "";
         for (let i = 0; i < parts.length; i += 3) {
-          if (parts[i]) html += `<div style="white-space:pre-wrap;">${esc(parts[i])}</div>`;
+          if (parts[i]) {
+            html += `<div style="white-space:pre-wrap;">${formatInline(parts[i])}</div>`;
+          }
           if (parts[i + 2] !== undefined) {
             const lang = parts[i + 1] || "code";
             const code = esc(parts[i + 2].trim());
@@ -540,17 +600,36 @@
         updateStageState();
       }
 
+      function speakReply(text) {
+        if (cfg.speak !== "on" || !("speechSynthesis" in window)) return;
+        const plain = String(text).replace(/```[\s\S]*?```/g, "code block").replace(/\*\*|`/g, "").trim();
+        if (!plain) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(plain.slice(0, 260));
+        window.speechSynthesis.speak(utter);
+      }
+
       function buildStubReply(prompt) {
         const clean = prompt.trim();
         const lower = clean.toLowerCase();
-        if (/^(hi|hello|hey|yo|sup)\b/.test(lower)) {
-          return "Hey! Ask me for a UI component, layout idea, or open **Settings** to hook up a live backend endpoint.";
+
+        if (/^(hi|hello|hey|yo|sup|how are you+|how r u)\b/.test(lower)) {
+          return "Doing good! Local **Code Stub** is active right now — ask for a UI component, try **Voice**, or connect an **Endpoint URL** in **Toolbox → Settings** for full AI answers.";
         }
-        if (lower.includes("button") || lower.includes("card") || lower.includes("ui") || lower.includes("snippet")) {
+        if (/^(time|what time is it)\b/.test(lower)) {
+          return `Current local time: **${new Date().toLocaleTimeString()}**.`;
+        }
+        const mathMatch = lower.match(/^(-?\d+(?:\.\d+)?)\s*([+\-*/])\s*(-?\d+(?:\.\d+)?)$/);
+        if (mathMatch) {
+          const a = Number(mathMatch[1]), op = mathMatch[2], b = Number(mathMatch[3]);
+          const val = op === "+" ? a + b : op === "-" ? a - b : op === "*" ? a * b : (b === 0 ? "undefined" : a / b);
+          return `**${a} ${op} ${b} = ${val}**`;
+        }
+        if (/\b(button|card|ui|snippet|navbar|modal|input)\b/.test(lower)) {
           const safe = clean.replace(/[<>&"]/g, "");
-          return `Here is a starter snippet for **${esc(safe)}**:\n\`\`\`html\n<button class="fylox-btn">${safe}</button>\n\`\`\``;
+          return `Starter snippet for **${esc(safe)}**:\n\`\`\`html\n<button class="fylox-btn">${safe}</button>\n\`\`\``;
         }
-        return `Stub mode is active (no backend connected yet). You asked: "${clean}". Add an **Endpoint URL** in **Toolbox → Settings** for real AI responses.`;
+        return `Local stub reply for **"${esc(clean)}"** (no backend connected yet). Add an **Endpoint URL** in **Toolbox → Settings** for live AI responses.`;
       }
 
       async function generateReply(prompt) {
@@ -567,7 +646,7 @@
         return buildStubReply(prompt);
       }
 
-      async function sendPrompt() {
+      async function sendPrompt(fromVoice = false) {
         const text = input.value.trim();
         if (!text) return;
         forceHome = false;
@@ -586,6 +665,7 @@
           saveChats();
           renderMessages();
           statusLine.textContent = "Done";
+          if (fromVoice) speakReply(reply);
         } catch (err) {
           c.messages.push({ role: "ai", text: "Error:\n```text\n" + err.message + "\n```" });
           saveChats();
@@ -593,6 +673,48 @@
           statusLine.textContent = "Error — check Settings or Console";
         }
       }
+
+      // Voice Room (SpeechRecognition)
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let rec = null, listening = false;
+      if (SpeechRec) {
+        rec = new SpeechRec();
+        rec.lang = navigator.language || "en-US";
+        rec.interimResults = false;
+        rec.onresult = (e) => {
+          const transcript = e.results?.[0]?.[0]?.transcript || "";
+          if (transcript) {
+            input.value = transcript;
+            sendPrompt(true);
+          }
+        };
+        rec.onend = () => {
+          listening = false;
+          voiceBtn.classList.remove("listening");
+          voiceBtn.setAttribute("aria-pressed", "false");
+          voiceBtn.lastElementChild.textContent = "Voice";
+        };
+        rec.onerror = () => {
+          statusLine.textContent = "Mic blocked or unavailable.";
+        };
+      }
+
+      voiceBtn.onclick = () => {
+        if (!rec) {
+          statusLine.textContent = "Voice Room not supported in this browser.";
+          return;
+        }
+        if (listening) {
+          rec.stop();
+          return;
+        }
+        listening = true;
+        voiceBtn.classList.add("listening");
+        voiceBtn.setAttribute("aria-pressed", "true");
+        voiceBtn.lastElementChild.textContent = "Listening";
+        statusLine.textContent = "Voice Room active — speak now...";
+        rec.start();
+      };
 
       function closeMenus() {
         toolboxMenu.classList.remove("open");
@@ -754,6 +876,7 @@
       $("menu-settings").onclick = () => {
         $("cfg-endpoint").value = cfg.endpoint || "";
         $("cfg-mode").value = cfg.mode || "stub";
+        $("cfg-speak").value = cfg.speak || "on";
         $("settings-modal").classList.add("open");
         closeMenus();
       };
@@ -763,6 +886,7 @@
       $("cfg-save").onclick = () => {
         cfg.endpoint = $("cfg-endpoint").value.trim();
         cfg.mode = $("cfg-mode").value;
+        cfg.speak = $("cfg-speak").value;
         saveCfg(); applyModeUI();
         $("settings-modal").classList.remove("open");
         statusLine.textContent = "Settings saved.";
@@ -798,8 +922,8 @@
       });
 
       input.oninput = () => { input.style.height = "auto"; input.style.height = Math.min(110, input.scrollHeight) + "px"; };
-      input.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendPrompt(); } };
-      composer.onsubmit = (e) => { e.preventDefault(); sendPrompt(); };
+      input.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendPrompt(false); } };
+      composer.onsubmit = (e) => { e.preventDefault(); sendPrompt(false); };
 
       applyTheme(cfg.theme);
       applyModeUI();
