@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fylox AI</title>
+<style>
+  :root {
+    --bg-dark: #03060c;
+    --bg-panel: rgba(7, 14, 25, 0.72);
+    --bg-card: rgba(11, 22, 38, 0.78);
+    --bg-hover: rgba(18, 33, 54, 0.9);
+    --accent: #10b981;
+    --accent-hover: #059669;
+    --accent-blue: #38bdf8;
+    --glow-1: #084836;
+    --glow-2: #0a5840;
+    --glow-3: #09203e;
+    --user-bg: #1d4ed8;
+    --ai-bg: rgba(12, 24, 43, 0.85);
+    --text: #f3f4f6;
+    --muted: #8fa4c4;
+    --border: rgba(31, 111, 101, 0.45);
+    --blur: 18px;
+    --wave-speed: 14s;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  html, body { height: 100%; background: var(--bg-dark); color: var(--text); overflow: hidden; }
+
+  /* Animated ambient background */
+  .ambient {
+    position: fixed; inset: 0; z-index: 0; overflow: hidden; background: var(--bg-dark);
+  }
+  .blob {
+    position: absolute; border-radius: 50%; filter: blur(95px); opacity: 0.78;
+    animation: drift var(--wave-speed) ease-in-out infinite alternate;
+  }
+  .blob.b1 { width: 46vw; height: 46vw; left: -10vw; top: 15vh; background: var(--glow-1); }
+  .blob.b2 { width: 34vw; height: 34vw; left: 6vw; bottom: -10vh; background: var(--glow-2); animation-delay: -3s; }
+  .blob.b3 { width: 44vw; height: 44vw; right: -10vw; top: 10vh; background: var(--glow-1); animation-delay: -5s; }
+  .blob.b4 { width: 32vw; height: 32vw; right: 8vw; top: -8vh; background: var(--glow-3); animation-delay: -2s; }
+  @keyframes drift {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(4vw, -3vh) scale(1.12); }
+  }
+
+  /* Layout */
+  .app { position: relative; z-index: 1; display: flex; height: 100vh; width: 100vw; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 240px; min-width: 180px; max-width: 380px;
+    background: var(--bg-panel); backdrop-filter: blur(var(--blur));
+    border-right: 1px solid rgba(255,255,255,0.06);
+    display: flex; flex-direction: column; padding: 12px 10px; gap: 8px;
+    transition: margin-left 0.25s ease, opacity 0.25s ease;
+  }
+  .sidebar.closed { margin-left: -240px; opacity: 0; pointer-events: none; }
+
+  .btn-new {
+    height: 40px; border-radius: 20px; border: none; cursor: pointer;
+    background: var(--accent); color: #031c15; font-weight: 700; font-size: 13px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn-new:hover { background: var(--accent-hover); }
+  .btn-new:active { transform: scale(0.98); }
+
+  .search {
+    height: 36px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.06);
+    background: rgba(9, 21, 36, 0.75); color: var(--text); padding: 0 14px; font-size: 13px; outline: none;
+  }
+  .search::placeholder { color: var(--muted); }
+
+  .recent-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 12px; border-radius: 14px; background: rgba(9,24,38,0.75);
+    border: 1px solid rgba(22,53,59,0.7); font-size: 10px; font-weight: 700; color: #89b4c9; letter-spacing: 0.06em;
+  }
+  .recent-count { background: #0b2a2b; color: #6ee7b7; padding: 1px 7px; border-radius: 10px; }
+
+  .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
+  .chat-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    padding: 8px 12px; border-radius: 16px; cursor: pointer; font-size: 13px; color: var(--text);
+    background: transparent; border: 1px solid transparent; transition: background 0.15s, border-color 0.15s;
+  }
+  .chat-item:hover { background: rgba(16, 34, 56, 0.8); }
+  .chat-item.active { background: rgba(10, 40, 40, 0.85); border-color: var(--accent); }
+  .chat-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-del {
+    border: none; background: transparent; color: var(--muted); cursor: pointer;
+    font-size: 14px; padding: 0 4px; border-radius: 8px; opacity: 0.6;
+  }
+  .chat-del:hover { color: #fca5a5; opacity: 1; background: rgba(255,0,0,0.12); }
+
+  .btn-clear {
+    height: 34px; border-radius: 17px; border: none; background: transparent; color: var(--muted);
+    text-align: left; padding: 0 12px; cursor: pointer; font-size: 13px;
+  }
+  .btn-clear:hover { background: rgba(45, 20, 29, 0.85); color: #fca5a5; }
+
+  /* Main Stage */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+
+  .topbar {
+    height: 56px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; background: var(--bg-panel); backdrop-filter: blur(var(--blur));
+    border-bottom: 1px solid rgba(255,255,255,0.06); z-index: 10;
+  }
+  .tb-left, .tb-right { display: flex; align-items: center; gap: 8px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.08);
+    background: var(--bg-card); color: var(--text); cursor: pointer; font-size: 16px;
+    display: grid; place-items: center; transition: background 0.15s, border-color 0.15s;
+  }
+  .icon-btn:hover { background: var(--bg-hover); border-color: var(--border); }
+
+  .room-badge {
+    padding: 5px 12px; border-radius: 16px; background: rgba(10, 36, 43, 0.85);
+    border: 1px solid var(--border); color: #a7f3d0; font-size: 11px; font-weight: 700;
+  }
+
+  .lang-pill {
+    height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid rgba(255,255,255,0.1);
+    background: var(--bg-card); color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .lang-pill:hover { border-color: var(--accent); }
+
+  /* Workspace */
+  .stage { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+
+  /* Welcome Screen */
+  .welcome {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding-bottom: 120px; pointer-events: none; transition: opacity 0.25s;
+  }
+  .welcome.hidden { opacity: 0; pointer-events: none; }
+  .badge {
+    width: 68px; height: 68px; border-radius: 18px;
+    background: linear-gradient(135deg, #2f80ed, #14b8a6 55%, #10b981);
+    display: grid; place-items: center; font-size: 36px; font-weight: 800; color: #071514;
+    box-shadow: 0 12px 36px rgba(16,185,129,0.28); margin-bottom: 18px;
+  }
+  .welcome h1 { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; }
+  .welcome h1 .c-blue { color: var(--accent-blue); }
+  .welcome h1 .c-mint { color: var(--accent); }
+  .welcome p { margin-top: 8px; color: var(--muted); font-size: 14px; }
+
+  /* Message Feed */
+  .feed-wrap {
+    position: absolute; top: 18px; bottom: 108px; width: min(78%, 920px);
+    background: rgba(6, 20, 28, 0.42); backdrop-filter: blur(var(--blur));
+    border: 1px solid var(--border); border-radius: 28px;
+    display: flex; flex-direction: column; overflow: hidden;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .feed-wrap.hidden { opacity: 0; pointer-events: none; transform: translateY(10px); }
+
+  .feed {
+    flex: 1; overflow-y: auto; padding: 22px 24px; display: flex; flex-direction: column; gap: 18px;
+    scroll-behavior: smooth;
+  }
+  .msg-group { display: flex; flex-direction: column; max-width: 72%; position: relative; }
+  .msg-group.user { align-self: flex-end; align-items: flex-end; }
+  .msg-group.assistant { align-self: flex-start; align-items: flex-start; }
+
+  .bubble {
+    padding: 12px 18px; border-radius: 22px; font-size: 14.5px; line-height: 1.48;
+    white-space: pre-wrap; word-wrap: break-word; border: 1px solid transparent;
+  }
+  .msg-group.user .bubble { background: var(--user-bg); color: #fff; border-color: rgba(96,165,250,0.45); }
+  .msg-group.assistant .bubble { background: var(--ai-bg); color: var(--text); border-color: var(--border); }
+  .reply-tag { font-size: 11px; color: #bae6fd; opacity: 0.85; margin-bottom: 5px; }
+
+  .msg-actions {
+    display: flex; gap: 6px; margin-top: 6px; opacity: 0; transform: translateY(-3px);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+  }
+  .msg-group:hover .msg-actions { opacity: 1; transform: translateY(0); }
+  .act-pill {
+    padding: 3px 10px; border-radius: 12px; border: 1px solid var(--border);
+    background: rgba(10, 28, 38, 0.9); color: #d1fae5; font-size: 11px; cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+  }
+  .act-pill:hover { background: var(--accent); color: #031c15; font-weight: 600; }
+
+  /* Reply Preview Bar */
+  .reply-bar {
+    position: absolute; bottom: 96px; z-index: 8;
+    display: flex; align-items: center; gap: 10px; max-width: 520px;
+    padding: 6px 14px; border-radius: 18px;
+    background: rgba(10, 29, 43, 0.92); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); color: #bae6fd; font-size: 12px;
+  }
+  .reply-bar.hidden { display: none; }
+  .reply-bar button { border: none; background: transparent; color: #6ee7b7; cursor: pointer; font-size: 14px; }
+
+  /* Chunky, narrower pill Composer */
+  .composer-wrap {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    width: min(44%, 560px); min-width: 320px;
+    transition: bottom 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s ease;
+    z-index: 12;
+  }
+  .composer-wrap.home { bottom: 30vh; }
+  .composer-wrap.docked { bottom: 26px; width: min(48%, 620px); }
+
+  .composer {
+    height: 60px; border-radius: 30px; padding: 0 10px;
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(8, 26, 36, 0.82); backdrop-filter: blur(var(--blur));
+    border: 1px solid var(--border);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.42);
+  }
+  .btn-toolbox {
+    height: 40px; padding: 0 14px; border-radius: 20px;
+    border: 1px solid rgba(31,111,101,0.7);
+    background: linear-gradient(90deg, #0a2826, #0b192b);
+    color: #d1fae5; font-size: 12.5px; cursor: pointer; white-space: nowrap;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-toolbox:hover { border-color: var(--accent); }
+
+  .composer input {
+    flex: 1; height: 100%; background: transparent; border: none; outline: none;
+    color: #f8fafc; font-size: 14px; min-width: 60px;
+  }
+  .composer input::placeholder { color: #7f9bb8; }
+
+  .btn-send {
+    width: 48px; height: 40px; border-radius: 20px; border: none; cursor: pointer;
+    background: var(--accent); color: #031c15; font-size: 18px; font-weight: 900;
+    display: grid; place-items: center; transition: background 0.15s, transform 0.1s;
+  }
+  .btn-send:hover { background: var(--accent-hover); }
+  .btn-send.stop { background: #782234; color: #fecdd3; }
+
+  /* Toolbox Popover */
+  .popover {
+    position: absolute; bottom: 70px; left: 8px; width: 200px;
+    background: rgba(8, 19, 32, 0.94); backdrop-filter: blur(var(--blur));
+    border: 1px solid var(--border); border-radius: 20px; padding: 8px;
+    display: flex; flex-direction: column; gap: 4px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+    animation: popIn 0.14s ease-out;
+  }
+  .popover.hidden { display: none; }
+  @keyframes popIn { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .pop-title { font-size: 10px; font-weight: 700; color: #6ee7b7; padding: 4px 10px; letter-spacing: 0.08em; }
+  .pop-item {
+    padding: 9px 12px; border-radius: 12px; border: none; background: transparent;
+    color: var(--text); text-align: left; font-size: 13px; cursor: pointer;
+  }
+  .pop-item:hover { background: rgba(16,185,129,0.22); color: #ecfdf5; }
+
+  /* Voice Room Overlay */
+  .voice-room {
+    position: absolute; top: 36px; width: min(74%, 760px); height: 340px;
+    background: rgba(8, 22, 34, 0.78); backdrop-filter: blur(var(--blur));
+    border: 1px solid #26736d; border-radius: 26px; z-index: 15;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 20px 26px; box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+  }
+  .voice-room.hidden { display: none; }
+  .voice-hdr { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  .voice-status { color: #a7f3d0; font-size: 13px; }
+  canvas#waveCanvas { width: 100%; height: 150px; }
+  .voice-controls { display: flex; gap: 12px; align-items: center; }
+  .btn-mic {
+    height: 44px; padding: 0 22px; border-radius: 22px; border: none; cursor: pointer;
+    background: var(--accent); color: #031c15; font-weight: 700; font-size: 13px;
+  }
+  .btn-mic.listening { background: #ef4444; color: #fff; }
+
+  /* Settings Drawer */
+  .drawer {
+    width: 310px; background: var(--bg-panel); backdrop-filter: blur(var(--blur));
+    border-left: 1px solid rgba(255,255,255,0.06);
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+    transition: margin-right 0.25s ease, opacity 0.25s ease; z-index: 20;
+  }
+  .drawer.closed { margin-right: -310px; opacity: 0; pointer-events: none; }
+  .drawer h2 { font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+  .field input[type="text"], .field input[type="password"], .field textarea, .field select {
+    background: var(--bg-card); border: 1px solid rgba(255,255,255,0.08); color: var(--text);
+    border-radius: 14px; padding: 8px 12px; font-size: 12.5px; outline: none;
+  }
+  .field textarea { min-height: 76px; resize: vertical; }
+  .color-row { display: flex; gap: 8px; }
+  .color-chip { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 10px; color: var(--muted); }
+  .color-chip input[type="color"] {
+    width: 100%; height: 36px; padding: 2px; border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12); background: var(--bg-card); cursor: pointer;
+  }
+  .btn-soft {
+    height: 36px; border-radius: 18px; border: 1px solid var(--border);
+    background: rgba(11, 45, 51, 0.8); color: #a7f3d0; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .btn-soft:hover { background: rgba(17, 64, 72, 0.95); }
+
+  /* Emerald range slider */
+  #blurSlider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none;
+    cursor: pointer;
+  }
+  #blurSlider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #041913;
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.55);
+  }
+
+  /* Subtle emerald focus rings */
+  .drawer input:focus,
+  .drawer textarea:focus,
+  .drawer select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+  }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: rgba(52, 211, 153, 0.25); border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<div class="ambient">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="blob b4"></div>
+</div>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <button class="btn-new" id="newChatBtn">+ New Chat</button>
+    <input class="search" id="searchInput" type="text" placeholder="Search chats..." />
+    <div class="recent-hdr"><span>RECENT</span><span class="recent-count" id="recentCount">0</span></div>
+    <div class="chat-list" id="chatList"></div>
+    <button class="btn-clear" id="clearChatsBtn">Clear history</button>
+  </aside>
+
+  <!-- Main Column -->
+  <main class="main">
+    <header class="topbar">
+      <div class="tb-left">
+        <button class="icon-btn" id="toggleSidebarBtn" title="Sidebar">☰</button>
+        <button class="icon-btn" id="homeBtn" title="Home">⌂</button>
+        <span class="room-badge" id="roomBadge">Home</span>
+      </div>
+      <div class="tb-right">
+        <button class="lang-pill" id="langToggleBtn" title="Switch language">EN / BG</button>
+        <button class="icon-btn" id="toggleDrawerBtn" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <div class="stage">
+      <!-- Welcome -->
+      <section class="welcome" id="welcome">
+        <div class="badge">F</div>
+        <h1>Welcome to <span class="c-blue">Fy</span><span class="c-mint">lox</span></h1>
+        <p id="welcomeSub">Fast bilingual AI assistant · English & Български</p>
+      </section>
+
+      <!-- Rounded Frosted Message Feed -->
+      <section class="feed-wrap hidden" id="feedWrap">
+        <div class="feed" id="feed"></div>
+      </section>
+
+      <!-- Voice Room Overlay -->
+      <section class="voice-room hidden" id="voiceRoom">
+        <div class="voice-hdr">
+          <strong>Voice Room</strong>
+          <button class="icon-btn" id="closeVoiceBtn" style="width:30px;height:30px;font-size:13px;">✕</button>
+        </div>
+        <div class="voice-status" id="voiceStatus">Ready for English / Български voice</div>
+        <canvas id="waveCanvas" width="700" height="150"></canvas>
+        <div class="voice-controls">
+          <button class="btn-mic" id="micBtn">Start Listening</button>
+          <label style="font-size:12px;color:#cbd5e1;display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="ttsToggle" /> Speak replies
+          </label>
+        </div>
+      </section>
+
+      <!-- Reply Preview -->
+      <div class="reply-bar hidden" id="replyBar">
+        <span id="replyText"></span>
+        <button id="cancelReplyBtn">✕</button>
+      </div>
+
+      <!-- Narrower, Chunkier Centered Pill Composer -->
+      <div class="composer-wrap home" id="composerWrap">
+        <div class="popover hidden" id="toolboxMenu">
+          <div class="pop-title">TOOLBOX</div>
+          <button class="pop-item" id="tbChatBtn">Chat Room</button>
+          <button class="pop-item" id="tbVoiceBtn">Voice Room</button>
+        </div>
+        <div class="composer">
+          <button class="btn-toolbox" id="toolboxBtn">Toolbox ▾</button>
+          <input id="promptInput" type="text" placeholder="Ask anything..." autocomplete="off" />
+          <button class="btn-send" id="sendBtn" title="Send">↑</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Settings & Hidden Owner Controls Drawer -->
+  <aside class="drawer closed" id="drawer">
+    <h2>Settings <button class="icon-btn" id="closeDrawerBtn" style="width:30px;height:30px;font-size:13px;">✕</button></h2>
+
+    <!-- Visible to ALL users -->
+    <div class="field">
+      <label>Language</label>
+      <select id="langSelect">
+        <option value="en-US">English (EN)</option>
+        <option value="bg-BG">Български (BG)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Memory (what Fylox remembers about you)</label>
+      <textarea id="memoryBox" placeholder="e.g. I speak Bulgarian and English..."></textarea>
+    </div>
+
+    <button class="btn-soft" id="saveSettingsBtn">Save Settings</button>
+
+    <!-- Hidden Owner / Admin Section -->
+    <div id="adminSection" style="display:none; flex-direction:column; gap:14px; border-top:1px solid rgba(255,255,255,0.08); padding-top:14px;">
+      <div style="font-size:11px; font-weight:700; color:#10b981; letter-spacing:0.06em;">OWNER CONTROLS</div>
+
+      <div class="field">
+        <label>Live Background Colors</label>
+        <div class="color-row">
+          <div class="color-chip">Accent<input type="color" id="colAccent" value="#10b981" /></div>
+          <div class="color-chip">Glow 1<input type="color" id="colGlow1" value="#084836" /></div>
+          <div class="color-chip">Glow 2<input type="color" id="colGlow2" value="#0a5840" /></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Glass Blur (<span id="blurVal">18</span>px)</label>
+        <input type="range" id="blurSlider" min="4" max="36" value="18" />
+      </div>
+
+      <div class="field">
+        <label>Gemini API Key (personal/testing)</label>
+        <input type="password" id="apiKeyInput" placeholder="Leave empty for local demo mode" />
+      </div>
+
+      <button class="btn-clear" id="resetThemeBtn" style="text-align:center;">Reset Theme</button>
+      <button class="btn-clear" id="lockAdminBtn" style="text-align:center;">Lock Owner Mode</button>
+    </div>
+
+    <button class="btn-clear" id="unlockAdminBtn" style="text-align:center; opacity:0.45; font-size:11px;">Owner login</button>
+  </aside>
+</div>
+
+<script>
+const STORAGE_KEY = "fylox_web_v1";
+const ADMIN_PIN = "1234"; // Change this to your own PIN
+
+const defaultState = () => ({
+  chats: {},
+  activeId: null,
+  lang: "en-US",
+  tts: false,
+  memory: "",
+  apiKey: "",
+  theme: { accent: "#10b981", glow1: "#084836", glow2: "#0a5840", blur: 18 }
+});
+
+let state = loadState();
+let replyTarget = null;
+let generating = false;
+let recognition = null;
+let listening = false;
+let wavePhase = 0;
+
+function loadState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (raw && typeof raw === "object") return { ...defaultState(), ...raw, theme: { ...defaultState().theme, ...(raw.theme || {}) } };
+  } catch {}
+  return defaultState();
+}
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+const $ = (id) => document.getElementById(id);
+
+function applyTheme() {
+  const r = document.documentElement.style;
+  r.setProperty("--accent", state.theme.accent);
+  r.setProperty("--glow-1", state.theme.glow1);
+  r.setProperty("--glow-2", state.theme.glow2);
+  r.setProperty("--blur", state.theme.blur + "px");
+  $("colAccent").value = state.theme.accent;
+  $("colGlow1").value = state.theme.glow1;
+  $("colGlow2").value = state.theme.glow2;
+  $("blurSlider").value = state.theme.blur;
+  $("blurVal").textContent = state.theme.blur;
+}
+
+function ensureChat() {
+  if (!state.activeId || !state.chats[state.activeId]) {
+    const id = Math.random().toString(36).slice(2, 9);
+    state.chats[id] = { title: "New Chat", created: Date.now(), messages: [] };
+    state.activeId = id;
+    saveState();
+  }
+}
+function activeChat() { ensureChat(); return state.chats[state.activeId]; }
+
+function renderChats() {
+  const q = $("searchInput").value.trim().toLowerCase();
+  const list = $("chatList");
+  list.innerHTML = "";
+  const entries = Object.entries(state.chats).sort((a, b) => b[1].created - a[1].created);
+  let shown = 0;
+  for (const [id, ch] of entries) {
+    if (q && !ch.title.toLowerCase().includes(q)) continue;
+    shown++;
+    const div = document.createElement("div");
+    div.className = "chat-item" + (id === state.activeId ? " active" : "");
+    div.innerHTML = `<span>${escapeHtml(ch.title)}</span><button class="chat-del" title="Delete">✕</button>`;
+    div.onclick = (e) => {
+      if (e.target.classList.contains("chat-del")) {
+        delete state.chats[id];
+        if (state.activeId === id) state.activeId = null;
+        ensureChat(); saveState(); renderChats(); renderFeed();
+        return;
+      }
+      state.activeId = id; saveState(); renderChats(); renderFeed(true);
+    };
+    list.appendChild(div);
+  }
+  $("recentCount").textContent = shown;
+}
+
+function setHomeMode(isHome) {
+  $("welcome").classList.toggle("hidden", !isHome);
+  $("feedWrap").classList.toggle("hidden", isHome);
+  $("composerWrap").classList.toggle("home", isHome);
+  $("composerWrap").classList.toggle("docked", !isHome);
+  $("roomBadge").textContent = isHome ? "Home" : "Chat Room";
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+
+function renderFeed(forceChat = false) {
+  const ch = activeChat();
+  const hasMsgs = ch.messages.length > 0;
+  if (!hasMsgs && !forceChat) { setHomeMode(true); return; }
+  setHomeMode(false);
+  const feed = $("feed");
+  feed.innerHTML = "";
+  ch.messages.forEach((m, idx) => {
+    const grp = document.createElement("div");
+    grp.className = `msg-group ${m.role}`;
+    const replyHtml = m.replyTo ? `<div class="reply-tag">↩ ${escapeHtml(m.replyTo)}</div>` : "";
+    const editBtn = m.role === "user" ? `<button class="act-pill" data-act="edit" data-idx="${idx}">Edit</button>` : "";
+    grp.innerHTML = `
+      <div class="bubble">${replyHtml}${escapeHtml(m.content)}${m.edited ? " (edited)" : ""}</div>
+      <div class="msg-actions">
+        <button class="act-pill" data-act="reply" data-idx="${idx}">Reply</button>
+        <button class="act-pill" data-act="copy" data-idx="${idx}">Copy</button>
+        ${editBtn}
+      </div>
+    `;
+    feed.appendChild(grp);
+  });
+  feed.scrollTop = feed.scrollHeight;
+}
+
+$("feed").addEventListener("click", (e) => {
+  const btn = e.target.closest(".act-pill");
+  if (!btn) return;
+  const idx = Number(btn.dataset.idx);
+  const ch = activeChat();
+  const m = ch.messages[idx];
+  if (!m) return;
+  if (btn.dataset.act === "reply") {
+    replyTarget = m.content.slice(0, 70);
+    $("replyText").textContent = `Replying to ${m.role}: ${replyTarget}`;
+    $("replyBar").classList.remove("hidden");
+    $("promptInput").focus();
+  } else if (btn.dataset.act === "copy") {
+    navigator.clipboard.writeText(m.content);
+  } else if (btn.dataset.act === "edit") {
+    const updated = prompt("Edit message:", m.content);
+    if (updated && updated.trim()) {
+      m.content = updated.trim(); m.edited = true;
+      saveState(); renderFeed(true);
+    }
+  }
+});
+
+$("cancelReplyBtn").onclick = () => { replyTarget = null; $("replyBar").classList.add("hidden"); };
+
+function speak(text) {
+  if (!state.tts || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.slice(0, 400));
+  u.lang = state.lang;
+  window.speechSynthesis.speak(u);
+}
+
+async function generateReply(userText) {
+  const ch = activeChat();
+  const sys = `You are Fylox, a fast, direct bilingual assistant (English & Bulgarian). Reply in the user's language.${state.memory ? " User memory: " + state.memory : ""}`;
+  if (state.apiKey && state.apiKey.trim()) {
+    try {
+      const contents = ch.messages.slice(-10).map(m => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }]
+      }));
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents })
+      });
+      const data = await res.json();
+      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (txt) return txt.trim();
+      return `[API Error: ${data?.error?.message || "Unknown response"}]`;
+    } catch (err) {
+      return `[Network Error: ${err.message}]`;
+    }
+  }
+  const isBg = /[а-яА-Я]/.test(userText) || state.lang === "bg-BG";
+  return isBg
+    ? `Разбрах: „${userText}“. (Демо режим — добави Gemini API ключ в настройките ⚙ за пълни отговори.)`
+    : `Got it: "${userText}". (Demo mode — add a free Gemini API key in Settings ⚙ for live AI answers.)`;
+}
+
+async function sendPrompt(text) {
+  const clean = text.trim();
+  if (!clean || generating) return;
+  generating = true;
+  $("sendBtn").classList.add("stop");
+  $("sendBtn").textContent = "■";
+  $("promptInput").value = "";
+  $("toolboxMenu").classList.add("hidden");
+
+  const ch = activeChat();
+  if (ch.title === "New Chat") { ch.title = clean.slice(0, 28); renderChats(); }
+  ch.messages.push({ role: "user", content: clean, replyTo: replyTarget || undefined });
+  replyTarget = null; $("replyBar").classList.add("hidden");
+  renderFeed(true);
+
+  ch.messages.push({ role: "assistant", content: "•••" });
+  renderFeed(true);
+
+  const reply = await generateReply(clean);
+  ch.messages[ch.messages.length - 1].content = reply;
+  saveState(); renderFeed(true); speak(reply);
+
+  generating = false;
+  $("sendBtn").classList.remove("stop");
+  $("sendBtn").textContent = "↑";
+}
+
+// Controls
+$("sendBtn").onclick = () => sendPrompt($("promptInput").value);
+$("promptInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendPrompt($("promptInput").value); });
+$("newChatBtn").onclick = () => { state.activeId = null; ensureChat(); renderChats(); renderFeed(); $("promptInput").focus(); };
+$("clearChatsBtn").onclick = () => { state.chats = {}; state.activeId = null; ensureChat(); renderChats(); renderFeed(); };
+$("searchInput").oninput = renderChats;
+$("toggleSidebarBtn").onclick = () => $("sidebar").classList.toggle("closed");
+$("homeBtn").onclick = () => { $("voiceRoom").classList.add("hidden"); setHomeMode(true); };
+$("toggleDrawerBtn").onclick = () => $("drawer").classList.toggle("closed");
+$("closeDrawerBtn").onclick = () => $("drawer").classList.add("closed");
+$("toolboxBtn").onclick = () => $("toolboxMenu").classList.toggle("hidden");
+$("tbChatBtn").onclick = () => { $("toolboxMenu").classList.add("hidden"); $("voiceRoom").classList.add("hidden"); renderFeed(true); };
+$("tbVoiceBtn").onclick = () => { $("toolboxMenu").classList.add("hidden"); $("voiceRoom").classList.remove("hidden"); $("roomBadge").textContent = "Voice Room"; };
+$("closeVoiceBtn").onclick = () => { $("voiceRoom").classList.add("hidden"); $("roomBadge").textContent = $("feedWrap").classList.contains("hidden") ? "Home" : "Chat Room"; };
+
+// Language toggle
+function syncLangUI() {
+  $("langToggleBtn").textContent = state.lang === "bg-BG" ? "BG" : "EN";
+  $("langSelect").value = state.lang;
+  $("promptInput").placeholder = state.lang === "bg-BG" ? "Попитай нещо..." : "Ask anything...";
+}
+$("langToggleBtn").onclick = () => { state.lang = state.lang === "en-US" ? "bg-BG" : "en-US"; saveState(); syncLangUI(); };
+$("langSelect").onchange = (e) => { state.lang = e.target.value; saveState(); syncLangUI(); };
+
+// Live theme controls (save immediately)
+$("colAccent").oninput = (e) => { state.theme.accent = e.target.value; applyTheme(); saveState(); };
+$("colGlow1").oninput = (e) => { state.theme.glow1 = e.target.value; applyTheme(); saveState(); };
+$("colGlow2").oninput = (e) => { state.theme.glow2 = e.target.value; applyTheme(); saveState(); };
+$("blurSlider").oninput = (e) => { state.theme.blur = Number(e.target.value); applyTheme(); saveState(); };
+$("saveSettingsBtn").onclick = () => {
+  state.memory = $("memoryBox").value.trim();
+  state.apiKey = $("apiKeyInput").value.trim();
+  saveState();
+  $("drawer").classList.add("closed");
+};
+$("resetThemeBtn").onclick = () => { state.theme = defaultState().theme; applyTheme(); saveState(); };
+$("ttsToggle").onchange = (e) => { state.tts = e.target.checked; saveState(); };
+
+// Owner Mode toggle
+function syncAdminUI() {
+  const isAdmin = localStorage.getItem("fylox_admin") === "1";
+  $("adminSection").style.display = isAdmin ? "flex" : "none";
+  $("unlockAdminBtn").style.display = isAdmin ? "none" : "block";
+}
+$("unlockAdminBtn").onclick = () => {
+  const pin = prompt("Enter Owner PIN:");
+  if (pin === ADMIN_PIN) {
+    localStorage.setItem("fylox_admin", "1");
+    syncAdminUI();
+  } else if (pin !== null) {
+    alert("Wrong PIN");
+  }
+};
+$("lockAdminBtn").onclick = () => {
+  localStorage.removeItem("fylox_admin");
+  syncAdminUI();
+};
+
+// Voice Room Web Speech API
+$("micBtn").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $("voiceStatus").textContent = "Speech recognition not supported in this browser."; return; }
+  if (listening && recognition) { recognition.stop(); return; }
+  recognition = new SR();
+  recognition.lang = state.lang;
+  recognition.interimResults = false;
+  recognition.onstart = () => { listening = true; $("micBtn").classList.add("listening"); $("micBtn").textContent = "Listening..."; $("voiceStatus").textContent = `Listening (${state.lang})...`; };
+  recognition.onresult = (e) => { const txt = e.results[0][0].transcript; $("voiceStatus").textContent = `Heard: "${txt}"`; sendPrompt(txt); };
+  recognition.onerror = (e) => { $("voiceStatus").textContent = `Mic error: ${e.error}`; };
+  recognition.onend = () => { listening = false; $("micBtn").classList.remove("listening"); $("micBtn").textContent = "Start Listening"; };
+  recognition.start();
+};
+
+// Wave animation in Voice Room
+function drawWaves() {
+  const cv = $("waveCanvas");
+  const ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  wavePhase += listening ? 0.14 : 0.05;
+  const ribbons = [
+    ["#38bdf8", 0.9, 0], ["#14b8a6", 0.85, 1.4], ["#10b981", 0.7, 2.7], ["#34d399", 0.45, 4.1]
+  ];
+  for (const [col, amp, off] of ribbons) {
+    ctx.beginPath();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.5;
+    for (let x = 0; x <= cv.width; x += 6) {
+      const u = x / cv.width;
+      const env = Math.pow(Math.sin(Math.PI * u), 1.35);
+      const y = cv.height / 2 + Math.sin(u * 10 + wavePhase + off) * env * 52 * amp * (listening ? 1.25 : 0.75);
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  requestAnimationFrame(drawWaves);
+}
+
+// Init
+applyTheme();
+syncLangUI();
+syncAdminUI();
+$("memoryBox").value = state.memory;
+$("apiKeyInput").value = state.apiKey;
+$("ttsToggle").checked = state.tts;
+ensureChat();
+renderChats();
+renderFeed();
+drawWaves();
+</script>
+</body>
+</html>
