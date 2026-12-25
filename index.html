@@ -18,7 +18,7 @@
       --text: #eefcf6;
       --muted: #8ab8a8;
       --user-bg: rgba(16, 185, 129, 0.22);
-      --ai-bg: rgba(5, 22, 20, 0.88);
+      --ai-bg: rgba(5, 22, 20, 0.9);
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -31,6 +31,34 @@
       --accent-soft: rgba(34, 211, 238, 0.18);
       --accent-glow: rgba(34, 211, 238, 0.45);
       --border: rgba(34, 211, 238, 0.3);
+      --user-bg: rgba(34, 211, 238, 0.2);
+      --ai-bg: rgba(5, 22, 30, 0.9);
+    }
+
+    body.theme-violet {
+      --bg-0: #0c0618;
+      --bg-1: #1b0d33;
+      --sidebar-bg: #0a0514;
+      --topbar-bg: rgba(18, 9, 34, 0.8);
+      --accent: #a855f7;
+      --accent-soft: rgba(168, 85, 247, 0.2);
+      --accent-glow: rgba(168, 85, 247, 0.45);
+      --border: rgba(192, 132, 252, 0.32);
+      --user-bg: rgba(168, 85, 247, 0.24);
+      --ai-bg: rgba(15, 8, 28, 0.92);
+    }
+
+    body.theme-crimson {
+      --bg-0: #140509;
+      --bg-1: #2b0a14;
+      --sidebar-bg: #110408;
+      --topbar-bg: rgba(28, 7, 14, 0.8);
+      --accent: #fb7185;
+      --accent-soft: rgba(251, 113, 133, 0.2);
+      --accent-glow: rgba(251, 113, 133, 0.45);
+      --border: rgba(251, 113, 133, 0.32);
+      --user-bg: rgba(244, 63, 94, 0.22);
+      --ai-bg: rgba(24, 7, 13, 0.92);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
@@ -40,16 +68,15 @@
       position: fixed; inset: 0; z-index: 0; pointer-events: none;
       background:
         radial-gradient(circle at 62% 45%, var(--accent-soft), transparent 48%),
-        radial-gradient(circle at 24% 78%, rgba(13, 148, 136, 0.25), transparent 50%),
-        radial-gradient(circle at 86% 18%, rgba(6, 95, 70, 0.3), transparent 46%),
-        linear-gradient(135deg, var(--bg-0) 0%, var(--bg-1) 58%, #03110f 100%);
-      filter: blur(20px);
-      transition: background 0.45s var(--ease);
+        radial-gradient(circle at 24% 78%, var(--accent-soft), transparent 52%),
+        radial-gradient(circle at 86% 18%, rgba(255, 255, 255, 0.04), transparent 46%),
+        linear-gradient(135deg, var(--bg-0) 0%, var(--bg-1) 58%, var(--bg-0) 100%);
+      filter: blur(22px);
+      transition: background 0.5s var(--ease);
     }
 
     .app { position: relative; z-index: 2; width: 100%; height: 100%; display: flex; }
 
-    /* Sidebar + resizable divider */
     .sidebar {
       width: 240px; min-width: 180px; max-width: 440px; flex-shrink: 0;
       background: var(--sidebar-bg); border-right: 1px solid var(--border);
@@ -67,9 +94,9 @@
 
     .new-chat-pill {
       width: 100%; border: none; border-radius: 999px; padding: 10px 14px;
-      background: var(--accent); color: #03140e; font-weight: 800; font-size: 13px;
+      background: var(--accent); color: #05080a; font-weight: 800; font-size: 13px;
       cursor: pointer; box-shadow: 0 0 20px var(--accent-glow);
-      transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease), filter 0.2s;
+      transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease);
     }
     .new-chat-pill:hover { transform: translateY(-2px); box-shadow: 0 6px 26px var(--accent-glow); }
     .new-chat-pill:active { transform: translateY(0) scale(0.97); }
@@ -92,7 +119,6 @@
     .history-del {
       border: none; background: transparent; color: var(--muted);
       font-size: 12px; cursor: pointer; padding: 2px 6px; border-radius: 6px;
-      transition: color 0.15s, background 0.15s;
     }
     .history-del:hover { color: #fff; background: rgba(255,255,255,0.12); }
 
@@ -111,7 +137,7 @@
 
     .btn {
       border: 1px solid var(--border);
-      background: linear-gradient(180deg, rgba(16, 40, 35, 0.9), rgba(6, 20, 18, 0.92));
+      background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(0,0,0,0.28));
       color: var(--text); border-radius: 10px; padding: 7px 13px; font-size: 12px; font-weight: 700;
       cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
       box-shadow: 0 4px 14px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.08);
@@ -119,21 +145,30 @@
     }
     .btn:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 6px 20px var(--accent-soft); }
     .btn:active { transform: translateY(0) scale(0.96); }
-    .btn.active { border-color: var(--accent); background: var(--accent-soft); color: #fff; }
     .caret { font-size: 10px; opacity: 0.85; transition: transform 0.25s var(--ease); }
     .btn[aria-expanded="true"] .caret { transform: rotate(180deg); }
 
-    /* Toolbox & Theme dropdowns (pointing down) */
     .menu {
-      position: fixed; top: 58px; min-width: 215px; padding: 8px;
+      position: fixed; top: 58px; min-width: 225px; padding: 8px;
       border-radius: 14px; border: 1px solid var(--border);
-      background: rgba(5, 19, 17, 0.97); backdrop-filter: blur(16px);
+      background: rgba(8, 16, 18, 0.97); backdrop-filter: blur(16px);
       box-shadow: 0 18px 44px rgba(0,0,0,0.65), 0 0 24px var(--accent-soft);
       z-index: 90; display: flex; flex-direction: column; gap: 4px;
       opacity: 0; transform: translateY(-10px) scale(0.97); pointer-events: none;
       transition: opacity 0.24s var(--ease), transform 0.28s var(--ease);
     }
     .menu.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+
+    .menu-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 6px 6px; border-bottom: 1px solid var(--border); margin-bottom: 2px;
+      font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .menu-close {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      border-radius: 6px; padding: 2px 6px; font-size: 12px; cursor: pointer;
+    }
+    .menu-close:hover { color: var(--text); background: var(--accent-soft); }
 
     .menu-item {
       width: 100%; border: 1px solid transparent; background: transparent; color: var(--text);
@@ -142,9 +177,9 @@
       transition: background 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.16s var(--ease);
     }
     .menu-item:hover { background: var(--accent-soft); border-color: var(--border); transform: translateX(2px); }
+    .menu-item.active-theme { border-color: var(--accent); background: var(--accent-soft); }
     .swatch { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
 
-    /* Settings modal */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px);
       display: grid; place-items: center; opacity: 0; pointer-events: none;
@@ -153,7 +188,7 @@
     .modal-backdrop.open { opacity: 1; pointer-events: auto; }
     .modal {
       width: 360px; max-width: calc(100vw - 24px); padding: 16px; border-radius: 16px;
-      border: 1px solid var(--border); background: rgba(6, 22, 19, 0.98);
+      border: 1px solid var(--border); background: rgba(8, 18, 18, 0.98);
       box-shadow: 0 24px 60px rgba(0,0,0,0.75); display: flex; flex-direction: column; gap: 12px;
       transform: translateY(-14px) scale(0.96); transition: transform 0.3s var(--ease);
     }
@@ -161,10 +196,9 @@
     .modal-row { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
     .modal input, .modal select {
       padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border);
-      background: #041210; color: var(--text); font-size: 12px; outline: none;
+      background: rgba(0,0,0,0.35); color: var(--text); font-size: 12px; outline: none;
     }
 
-    /* Stage + animated hero/composer transition */
     .stage {
       position: relative; flex: 1; min-height: 0; width: 100%;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -185,34 +219,35 @@
     }
     .logo-mark {
       width: 60px; height: 60px; border-radius: 17px; display: grid; place-items: center;
-      background: linear-gradient(145deg, #22d3ee 0%, var(--accent) 75%);
-      box-shadow: 0 0 30px var(--accent-glow); color: #031510; font-size: 30px; font-weight: 900;
+      background: linear-gradient(145deg, rgba(255,255,255,0.45), var(--accent) 75%);
+      box-shadow: 0 0 30px var(--accent-glow); color: #05080a; font-size: 30px; font-weight: 900;
     }
     .hero h1 { font-size: clamp(28px, 4vw, 44px); font-weight: 800; letter-spacing: -0.5px; }
 
     .messages {
       width: 100%; max-width: 780px; flex: 1; min-height: 0; overflow-y: auto;
-      display: flex; flex-direction: column; gap: 12px; padding: 8px 6px 96px;
-      opacity: 0; transform: translateY(18px); pointer-events: none;
-      transition: opacity 0.5s var(--ease), transform 0.55s var(--ease);
+      display: flex; flex-direction: column; gap: 12px; padding: 8px 6px 98px;
+      opacity: 0; transform: translateY(22px) scale(0.985); pointer-events: none;
+      transition: opacity 0.42s var(--ease), transform 0.52s var(--ease);
     }
-    .messages.active { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .messages.active { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
 
     .bubble {
-      padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border);
-      font-size: 14px; line-height: 1.5; word-break: break-word;
+      padding: 12px 15px; border-radius: 15px; border: 1px solid var(--border);
+      font-size: 14px; line-height: 1.55; word-break: break-word;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
       animation: bubbleIn 0.35s var(--ease) both;
     }
     @keyframes bubbleIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .bubble-role { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 4px; }
     .bubble.user { align-self: flex-end; max-width: 82%; background: var(--user-bg); }
     .bubble.ai { align-self: stretch; background: var(--ai-bg); }
 
-    .code-card { margin-top: 8px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #030c0b; }
-    .code-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: #071b18; font-size: 11px; color: var(--muted); }
+    .code-card { margin-top: 8px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: rgba(0,0,0,0.45); }
+    .code-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(255,255,255,0.04); font-size: 11px; color: var(--muted); }
     .copy-btn { border: 1px solid var(--border); background: var(--accent-soft); color: var(--text); padding: 3px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
-    pre { margin: 0; padding: 10px; overflow-x: auto; font-size: 12px; color: #e6fff6; font-family: ui-monospace, monospace; }
+    pre { margin: 0; padding: 10px; overflow-x: auto; font-size: 12px; color: var(--text); font-family: ui-monospace, monospace; }
 
-    /* Composer starts centered, glides smoothly to bottom on first msg */
     .composer-wrap {
       position: absolute; left: 50%; top: 50%;
       transform: translate(-50%, 38%);
@@ -233,9 +268,8 @@
     .drag-handle {
       width: 30px; height: 30px; border-radius: 50%; border: 1px dashed var(--border);
       background: transparent; color: var(--muted); font-size: 13px; cursor: grab; flex-shrink: 0;
-      display: grid; place-items: center; touch-action: none; transition: border-color 0.2s, color 0.2s;
+      display: grid; place-items: center; touch-action: none;
     }
-    .drag-handle:hover { border-color: var(--accent); color: var(--text); }
     body.layout-edit .drag-handle, body.layout-edit .hero { outline: 2px dashed var(--accent); cursor: grab; }
 
     .composer textarea {
@@ -244,25 +278,23 @@
     }
     .send-orb {
       width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--accent);
-      color: #031510; font-weight: 900; font-size: 16px; cursor: pointer;
+      color: #05080a; font-weight: 900; font-size: 16px; cursor: pointer;
       box-shadow: 0 0 18px var(--accent-glow); flex-shrink: 0;
-      transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+      transition: transform 0.18s var(--ease);
     }
     .send-orb:hover { transform: scale(1.07); }
-    .send-orb:active { transform: scale(0.95); }
     .status-line { text-align: center; font-size: 11px; color: var(--muted); }
 
-    /* Floating Studio Dock */
     .dock {
       position: fixed; right: 18px; bottom: 24px; z-index: 60; width: 320px;
       border-radius: 14px; border: 1px solid var(--border);
-      background: rgba(4, 18, 16, 0.96); backdrop-filter: blur(14px); overflow: hidden;
+      background: rgba(8, 16, 18, 0.96); backdrop-filter: blur(14px); overflow: hidden;
       opacity: 0; transform: translateY(12px) scale(0.97); pointer-events: none;
       transition: opacity 0.24s var(--ease), transform 0.28s var(--ease);
     }
     .dock.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
     .dock-header {
-      padding: 9px 12px; background: rgba(10, 34, 29, 0.95); border-bottom: 1px solid var(--border);
+      padding: 9px 12px; background: rgba(255,255,255,0.04); border-bottom: 1px solid var(--border);
       display: flex; justify-content: space-between; align-items: center; cursor: grab; user-select: none; touch-action: none; font-size: 12px; font-weight: 700;
     }
     .dock-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
@@ -317,8 +349,12 @@
     </main>
   </div>
 
-  <!-- Toolbox dropdown (pointing down) -->
+  <!-- Toolbox dropdown -->
   <div class="menu" id="toolbox-menu" role="menu">
+    <div class="menu-header">
+      <span>Toolbox</span>
+      <button type="button" class="menu-close" id="toolbox-close" title="Close">✕</button>
+    </div>
     <button type="button" class="menu-item" id="menu-theme">
       <span>Theme ▾</span>
       <span id="theme-badge" style="color:var(--accent);">Emerald</span>
@@ -341,8 +377,12 @@
     </button>
   </div>
 
-  <!-- Theme chooser submenu (pointing down) -->
+  <!-- Theme chooser submenu (4 themes + X close) -->
   <div class="menu" id="theme-menu" role="menu">
+    <div class="menu-header">
+      <span>Choose Theme</span>
+      <button type="button" class="menu-close" id="theme-close" title="Keep current theme">✕</button>
+    </div>
     <button type="button" class="menu-item" data-theme="emerald">
       <span>Emerald</span>
       <span class="swatch" style="background:#10e08a;color:#10e08a;"></span>
@@ -350,6 +390,14 @@
     <button type="button" class="menu-item" data-theme="cyan">
       <span>Cyan</span>
       <span class="swatch" style="background:#22d3ee;color:#22d3ee;"></span>
+    </button>
+    <button type="button" class="menu-item" data-theme="violet">
+      <span>Violet</span>
+      <span class="swatch" style="background:#a855f7;color:#a855f7;"></span>
+    </button>
+    <button type="button" class="menu-item" data-theme="crimson">
+      <span>Crimson</span>
+      <span class="swatch" style="background:#fb7185;color:#fb7185;"></span>
     </button>
   </div>
 
@@ -392,9 +440,10 @@
 
   <script>
     (() => {
-      const CHAT_KEY = "fylox_nexo_chats_v3";
-      const LAYOUT_KEY = "fylox_layout_pos_v3";
-      const CFG_KEY = "fylox_cfg_v3";
+      const CHAT_KEY = "fylox_nexo_chats_v4";
+      const LAYOUT_KEY = "fylox_layout_pos_v4";
+      const CFG_KEY = "fylox_cfg_v4";
+      const THEMES = { emerald: "Emerald", cyan: "Cyan", violet: "Violet", crimson: "Crimson" };
 
       const storage = {
         get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -426,9 +475,14 @@
       const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
 
       function applyTheme(t) {
-        cfg.theme = t === "cyan" ? "cyan" : "emerald";
-        document.body.classList.toggle("theme-cyan", cfg.theme === "cyan");
-        themeBadge.textContent = cfg.theme === "cyan" ? "Cyan" : "Emerald";
+        const key = THEMES[t] ? t : "emerald";
+        cfg.theme = key;
+        document.body.classList.remove("theme-cyan", "theme-violet", "theme-crimson");
+        if (key !== "emerald") document.body.classList.add("theme-" + key);
+        themeBadge.textContent = THEMES[key];
+        themeMenu.querySelectorAll("[data-theme]").forEach((btn) => {
+          btn.classList.toggle("active-theme", btn.dataset.theme === key);
+        });
         saveCfg();
       }
 
@@ -475,10 +529,28 @@
       function renderMessages() {
         const c = activeChat();
         messagesEl.innerHTML = (c && c.messages.length)
-          ? c.messages.map((m) => `<div class="bubble ${m.role}">${formatReply(m.text)}</div>`).join("")
+          ? c.messages.map((m) => `
+              <div class="bubble ${m.role}">
+                <div class="bubble-role">${m.role === "user" ? "You" : "Fylox AI"}</div>
+                ${formatReply(m.text)}
+              </div>
+            `).join("")
           : "";
         messagesEl.scrollTop = messagesEl.scrollHeight;
         updateStageState();
+      }
+
+      function buildStubReply(prompt) {
+        const clean = prompt.trim();
+        const lower = clean.toLowerCase();
+        if (/^(hi|hello|hey|yo|sup)\b/.test(lower)) {
+          return "Hey! Ask me for a UI component, layout idea, or open **Settings** to hook up a live backend endpoint.";
+        }
+        if (lower.includes("button") || lower.includes("card") || lower.includes("ui") || lower.includes("snippet")) {
+          const safe = clean.replace(/[<>&"]/g, "");
+          return `Here is a starter snippet for **${esc(safe)}**:\n\`\`\`html\n<button class="fylox-btn">${safe}</button>\n\`\`\``;
+        }
+        return `Stub mode is active (no backend connected yet). You asked: "${clean}". Add an **Endpoint URL** in **Toolbox → Settings** for real AI responses.`;
       }
 
       async function generateReply(prompt) {
@@ -490,10 +562,9 @@
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
-          return data.reply || "```text\nEmpty response\n```";
+          return data.reply || "Empty response.";
         }
-        const safe = prompt.replace(/[<>&"]/g, "");
-        return "```html\n<button class=\"fylox-btn\">" + safe + "</button>\n```";
+        return buildStubReply(prompt);
       }
 
       async function sendPrompt() {
@@ -523,7 +594,6 @@
         }
       }
 
-      // Menus (pointing down from Toolbox)
       function closeMenus() {
         toolboxMenu.classList.remove("open");
         themeMenu.classList.remove("open");
@@ -543,6 +613,9 @@
         }
       };
 
+      $("toolbox-close").onclick = (e) => { e.stopPropagation(); closeMenus(); };
+      $("theme-close").onclick = (e) => { e.stopPropagation(); themeMenu.classList.remove("open"); };
+
       $("menu-theme").onclick = (e) => {
         e.stopPropagation();
         const r = $("menu-theme").getBoundingClientRect();
@@ -552,7 +625,11 @@
       };
 
       themeMenu.querySelectorAll("[data-theme]").forEach((btn) => {
-        btn.onclick = () => { applyTheme(btn.dataset.theme); closeMenus(); statusLine.textContent = "Theme: " + btn.dataset.theme; };
+        btn.onclick = () => {
+          applyTheme(btn.dataset.theme);
+          closeMenus();
+          statusLine.textContent = "Theme saved: " + THEMES[cfg.theme];
+        };
       });
 
       document.addEventListener("click", (e) => {
@@ -561,7 +638,6 @@
         }
       });
 
-      // Sidebar left/right resize
       let resizing = false;
       sidebar.style.width = (cfg.sidebarWidth || 240) + "px";
       resizer.addEventListener("pointerdown", (e) => {
@@ -585,7 +661,6 @@
         saveCfg();
       });
 
-      // Free drag with localStorage
       const loadLayout = () => { try { return JSON.parse(storage.get(LAYOUT_KEY) || "{}"); } catch { return {}; } };
       const saveLayout = (pos) => storage.set(LAYOUT_KEY, JSON.stringify(pos));
 
@@ -645,7 +720,6 @@
         }
       }
 
-      // Actions
       $("btn-new-chat").onclick = () => {
         forceHome = false;
         const id = "chat_" + Date.now();
@@ -716,10 +790,9 @@
         setTimeout(() => (btn.textContent = "Copy"), 1200);
       };
 
-      // Type anywhere to focus
       window.addEventListener("keydown", (e) => {
         const active = document.activeElement;
-        const inField = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable);
+        const inField = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT" || active.isContentEditable);
         if (inField || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
         input.focus();
       });
