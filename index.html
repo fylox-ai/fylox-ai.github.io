@@ -6,138 +6,246 @@
   <title>Fylox AI</title>
   <style>
     :root {
-      --bg: #16090a;
-      --panel: #1f0d0f;
-      --panel-2: #2b1316;
-      --text: #f7ecec;
-      --muted: #b89c9f;
-      --accent: #ff6b2b;
-      --accent-2: #c8323c;
+      --bg: #090608;
+      --bg-2: #14090c;
+      --surface: rgba(24, 12, 16, 0.84);
+      --surface-2: rgba(38, 18, 24, 0.92);
+      --text: #f7eef0;
+      --muted: #b69ca3;
+      --accent: #ff5a2a;
+      --accent-2: #d62839;
+      --glow: rgba(255, 90, 42, 0.26);
       --border: rgba(255, 255, 255, 0.12);
     }
     [data-theme="obsidian"] {
-      --bg: #0b0d12;
-      --panel: #131720;
-      --panel-2: #1b2130;
-      --text: #edf1f7;
-      --muted: #9aa5b8;
+      --bg: #07090f;
+      --bg-2: #0f1524;
+      --surface: rgba(15, 21, 35, 0.86);
+      --surface-2: rgba(24, 34, 56, 0.94);
+      --text: #edf2fa;
+      --muted: #98a6be;
       --accent: #5b8cff;
-      --accent-2: #2f58c7;
+      --accent-2: #2b59d6;
+      --glow: rgba(91, 140, 255, 0.26);
     }
     [data-theme="emerald"] {
-      --bg: #081310;
-      --panel: #0f201b;
-      --panel-2: #173028;
-      --text: #e9f5f0;
-      --muted: #9bc0b2;
+      --bg: #06100d;
+      --bg-2: #0c201a;
+      --surface: rgba(12, 29, 24, 0.86);
+      --surface-2: rgba(19, 46, 38, 0.94);
+      --text: #eaf7f2;
+      --muted: #98bfb2;
       --accent: #22c58b;
-      --accent-2: #0f8a5f;
+      --accent-2: #0d8c61;
+      --glow: rgba(34, 197, 139, 0.24);
     }
 
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top, var(--panel-2), var(--bg) 65%);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       color: var(--text);
-      min-height: 100vh;
+      background:
+        radial-gradient(circle at 18% 0%, var(--glow), transparent 42%),
+        radial-gradient(circle at 85% 15%, rgba(214, 40, 57, 0.16), transparent 45%),
+        linear-gradient(180deg, var(--bg-2), var(--bg) 55%);
       display: flex;
       flex-direction: column;
+      overflow: hidden;
     }
 
     header {
+      position: relative;
+      z-index: 20;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 20px;
+      gap: 12px;
+      padding: 12px 18px;
+      background: rgba(10, 7, 9, 0.72);
       border-bottom: 1px solid var(--border);
-      background: rgba(0, 0, 0, 0.25);
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(14px);
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.4px; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      font-size: 16px;
+    }
+    .orb {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 14px var(--accent);
+    }
     .badge {
       font-size: 11px;
-      padding: 3px 8px;
+      font-weight: 600;
+      padding: 3px 9px;
       border-radius: 999px;
-      background: var(--panel-2);
+      background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--muted);
     }
-    .header-actions { display: flex; gap: 8px; }
 
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
     button, select, input {
       font: inherit;
       color: var(--text);
-      background: var(--panel-2);
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 11px;
       padding: 8px 12px;
+      transition: border-color 0.15s ease, transform 0.12s ease, background 0.15s ease;
     }
     button { cursor: pointer; }
     button:hover { border-color: var(--accent); }
+    button:active { transform: scale(0.98); }
     button.primary {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       border: none;
       color: #fff;
-      font-weight: 600;
+      font-weight: 700;
+      box-shadow: 0 4px 18px var(--glow);
+    }
+
+    .toolbox-wrap { position: relative; }
+    .toolbox-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      min-width: 195px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(14px);
+      z-index: 40;
+    }
+    .toolbox-menu[hidden] { display: none; }
+    .toolbox-menu button {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border-color: transparent;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+    }
+    .toolbox-menu button:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border);
     }
 
     main {
       flex: 1;
       width: 100%;
-      max-width: 920px;
+      max-width: 960px;
       margin: 0 auto;
-      padding: 20px;
+      padding: 18px 16px 12px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+      min-height: 0;
     }
 
     #chat {
       flex: 1;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      overflow-y: auto;
-      padding-bottom: 12px;
+      padding: 4px 4px 14px;
+      scrollbar-width: thin;
     }
-    .msg {
-      max-width: 82%;
-      padding: 12px 14px;
-      border-radius: 14px;
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      max-width: 440px;
+      padding: 28px 22px;
+      border-radius: 20px;
+      background: var(--surface);
       border: 1px solid var(--border);
-      white-space: pre-wrap;
-      line-height: 1.45;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
     }
-    .msg.user { align-self: flex-end; background: var(--panel-2); }
-    .msg.assistant { align-self: flex-start; background: var(--panel); }
-    .msg.error { border-color: #ef4444; color: #fecaca; }
-    .role { font-size: 11px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .empty-state h1 { margin: 0 0 6px; font-size: 22px; }
+    .empty-state p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+    .msg {
+      max-width: min(84%, 720px);
+      padding: 12px 15px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: linear-gradient(155deg, rgba(255, 90, 42, 0.22), var(--surface-2));
+      border-color: rgba(255, 90, 42, 0.35);
+    }
+    .msg.assistant { align-self: flex-start; }
+    .msg.error { border-color: rgba(239, 68, 68, 0.7); color: #fecaca; }
+    .msg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 5px;
+    }
+    .role { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted); }
+    .copy-btn {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+    }
 
     .composer {
       display: flex;
-      gap: 8px;
       align-items: center;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
+      gap: 8px;
       padding: 8px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(12px);
     }
     .composer input {
       flex: 1;
+      min-width: 0;
       background: transparent;
       border: none;
       outline: none;
-      padding: 8px 10px;
+      padding: 9px 10px;
+      font-size: 15px;
     }
 
     footer {
-      max-width: 920px;
       width: 100%;
-      margin: 0 auto 14px;
-      padding: 0 20px;
+      max-width: 960px;
+      margin: 0 auto 10px;
+      padding: 0 18px;
       display: flex;
       justify-content: space-between;
+      gap: 12px;
       font-size: 12px;
       color: var(--muted);
     }
@@ -145,29 +253,31 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 50;
+      z-index: 60;
     }
     .modal-backdrop[hidden] { display: none; }
     .modal {
       width: 100%;
-      max-width: 480px;
-      background: var(--panel);
+      max-width: 490px;
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
     .modal-header { display: flex; justify-content: space-between; align-items: center; }
     .modal-header h2 { margin: 0; font-size: 18px; user-select: none; cursor: pointer; }
     .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .tab-btn.active { border-color: var(--accent); background: var(--panel-2); }
+    .tab-btn.active { border-color: var(--accent); background: rgba(255, 255, 255, 0.08); }
     .panel { display: flex; flex-direction: column; gap: 10px; }
     .panel[hidden] { display: none; }
     label { font-size: 13px; color: var(--muted); }
@@ -177,12 +287,19 @@
 <body>
   <header>
     <div class="brand">
+      <span class="orb" aria-hidden="true"></span>
       <span>Fylox AI</span>
       <span id="modeBadge" class="badge">Live API</span>
     </div>
     <div class="header-actions">
-      <button id="exportBtn" type="button">Export Chat</button>
-      <button id="openSettingsBtn" type="button">Settings</button>
+      <div class="toolbox-wrap">
+        <button id="toolboxBtn" type="button" aria-expanded="false" aria-controls="toolboxMenu">Toolbox ▾</button>
+        <div id="toolboxMenu" class="toolbox-menu" role="menu" hidden>
+          <button id="menuSettingsBtn" type="button" role="menuitem">Settings</button>
+          <button id="menuExportBtn" type="button" role="menuitem">Export Chat (JSON)</button>
+          <button id="menuClearBtn" type="button" role="menuitem">Clear Chat</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -190,7 +307,7 @@
     <div id="chat"></div>
     <form id="composer" class="composer">
       <button id="voiceBtn" type="button" title="Voice input">Voice</button>
-      <input id="promptInput" type="text" placeholder="Ask anything..." autocomplete="off" />
+      <input id="promptInput" type="text" placeholder="Ask Fylox AI anything..." autocomplete="off" />
       <button class="primary" type="submit">Send</button>
     </form>
   </main>
@@ -203,7 +320,7 @@
   <div id="settingsBackdrop" class="modal-backdrop" hidden>
     <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-header">
-        <h2 id="modalTitle">Fylox AI Settings</h2>
+        <h2 id="modalTitle" title="Tap 5 times or press Ctrl+Shift+D for Developer">Fylox AI Settings</h2>
         <button id="closeSettingsBtn" type="button">✕</button>
       </div>
 
@@ -215,12 +332,12 @@
       <div id="tab-general" class="panel">
         <label for="themeSelect">Theme</label>
         <select id="themeSelect">
-          <option value="crimson">Crimson</option>
+          <option value="crimson">Crimson Neon</option>
           <option value="obsidian">Obsidian</option>
           <option value="emerald">Emerald</option>
         </select>
 
-        <label for="voiceRepliesSelect">Voice Room Replies</label>
+        <label for="voiceRepliesSelect">Voice Replies</label>
         <select id="voiceRepliesSelect">
           <option value="tts">Speak AI answers (TTS)</option>
           <option value="off">Off</option>
@@ -256,7 +373,7 @@
       history: "fylox_history_v1",
       devSession: "fylox_dev_unlocked_v1"
     };
-    const DEV_PASS_SHA256 = ""; // Optional: lowercase SHA-256 hex of a passcode
+    const DEV_PASS_SHA256 = "";
     const WORKER_ENDPOINT = "https://fylox-ai-worker.hristiandzhenev.workers.dev";
 
     const DEFAULT_SETTINGS = {
@@ -266,7 +383,6 @@
       endpoint: WORKER_ENDPOINT
     };
 
-    // Remove legacy drag/dock layout keys
     ["fylox_drag_layout", "fylox_positions", "fylox_dock_state"].forEach((k) => localStorage.removeItem(k));
 
     let settings = { ...DEFAULT_SETTINGS, ...loadJson(STORAGE_KEYS.settings, {}) };
@@ -287,6 +403,8 @@
     const endpointEl = document.getElementById("endpointText");
     const modeBadgeEl = document.getElementById("modeBadge");
 
+    const toolboxBtn = document.getElementById("toolboxBtn");
+    const toolboxMenu = document.getElementById("toolboxMenu");
     const backdropEl = document.getElementById("settingsBackdrop");
     const modalTitleEl = document.getElementById("modalTitle");
     const devTabBtn = document.getElementById("devTabBtn");
@@ -316,6 +434,11 @@
       applySettingsUI();
     }
 
+    function isDevUnlocked() {
+      const params = new URLSearchParams(location.search);
+      return params.get("dev") === "1" || sessionStorage.getItem(STORAGE_KEYS.devSession) === "1";
+    }
+
     function applySettingsUI() {
       document.documentElement.dataset.theme = settings.theme;
       themeSelect.value = settings.theme;
@@ -324,11 +447,6 @@
       modeSelect.value = settings.mode;
       modeBadgeEl.textContent = settings.mode === "live" ? "Live API" : "Code Stub";
       endpointEl.textContent = isDevUnlocked() ? settings.endpoint : "";
-    }
-
-    function isDevUnlocked() {
-      const params = new URLSearchParams(location.search);
-      return params.get("dev") === "1" || sessionStorage.getItem(STORAGE_KEYS.devSession) === "1";
     }
 
     function setActiveTab(tabName) {
@@ -365,15 +483,45 @@
 
     function renderChat() {
       chatEl.innerHTML = "";
+      if (!history.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.innerHTML = "<h1>Fylox AI</h1><p>Connected to Live API. Type a message or tap Voice to start.</p>";
+        chatEl.appendChild(empty);
+        return;
+      }
+
       for (const m of history) {
         const div = document.createElement("div");
         div.className = `msg ${m.role}${m.error ? " error" : ""}`;
-        const role = document.createElement("div");
+
+        const head = document.createElement("div");
+        head.className = "msg-head";
+
+        const role = document.createElement("span");
         role.className = "role";
         role.textContent = m.role === "user" ? "You" : "Fylox AI";
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "copy-btn";
+        copyBtn.textContent = "Copy";
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(m.content);
+            copyBtn.textContent = "Copied";
+            setTimeout(() => { copyBtn.textContent = "Copy"; }, 1200);
+          } catch {
+            copyBtn.textContent = "Failed";
+          }
+        });
+
+        head.append(role, copyBtn);
+
         const body = document.createElement("div");
         body.textContent = m.content;
-        div.append(role, body);
+
+        div.append(head, body);
         chatEl.appendChild(div);
       }
       chatEl.scrollTop = chatEl.scrollHeight;
@@ -458,7 +606,50 @@
       renderChat();
     }
 
-    // Events
+    function openSettings() {
+      toolboxMenu.hidden = true;
+      toolboxBtn.setAttribute("aria-expanded", "false");
+      syncDevAccess();
+      backdropEl.hidden = false;
+    }
+
+    function clearChat() {
+      history = [];
+      localStorage.removeItem(STORAGE_KEYS.history);
+      renderChat();
+      toolboxMenu.hidden = true;
+      toolboxBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function exportChat() {
+      const blob = new Blob([JSON.stringify(history, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "fylox-ai-chat.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      toolboxMenu.hidden = true;
+      toolboxBtn.setAttribute("aria-expanded", "false");
+    }
+
+    toolboxBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const next = toolboxMenu.hidden;
+      toolboxMenu.hidden = !next;
+      toolboxBtn.setAttribute("aria-expanded", String(next));
+    });
+    document.addEventListener("click", (e) => {
+      if (!toolboxMenu.hidden && !e.target.closest(".toolbox-wrap")) {
+        toolboxMenu.hidden = true;
+        toolboxBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    document.getElementById("menuSettingsBtn").addEventListener("click", openSettings);
+    document.getElementById("menuExportBtn").addEventListener("click", exportChat);
+    document.getElementById("menuClearBtn").addEventListener("click", clearChat);
+
     formEl.addEventListener("submit", (e) => {
       e.preventDefault();
       const text = inputEl.value;
@@ -466,10 +657,6 @@
       sendPrompt(text);
     });
 
-    document.getElementById("openSettingsBtn").addEventListener("click", () => {
-      syncDevAccess();
-      backdropEl.hidden = false;
-    });
     document.getElementById("closeSettingsBtn").addEventListener("click", () => {
       backdropEl.hidden = true;
     });
@@ -514,21 +701,7 @@
       syncDevAccess();
     });
 
-    document.getElementById("clearChatBtn").addEventListener("click", () => {
-      history = [];
-      localStorage.removeItem(STORAGE_KEYS.history);
-      renderChat();
-    });
-
-    document.getElementById("exportBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(history, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "fylox-ai-chat.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    });
+    document.getElementById("clearChatBtn").addEventListener("click", clearChat);
 
     document.getElementById("voiceBtn").addEventListener("click", () => {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -553,6 +726,3 @@
   </script>
 </body>
 </html>
-```[cite: 4]
-
-Verification: After GitHub Pages finishes deploying, open your site in an incognito/private tab on your mom's phone and send `hi`—it should show `Live API` and return a reply without opening Settings.
