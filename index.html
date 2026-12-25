@@ -1,70 +1,519 @@
-const DEV_SESSION_KEY = "fylox_dev_unlocked";
-const DEV_PASS_SHA256 = ""; // Optional: paste lowercase SHA-256 hex of your passcode
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fylox AI</title>
+  <style>
+    :root {
+      --bg: #16090a;
+      --panel: #1f0d0f;
+      --panel-2: #2b1316;
+      --text: #f7ecec;
+      --muted: #b89c9f;
+      --accent: #ff6b2b;
+      --accent-2: #c8323c;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+    [data-theme="obsidian"] {
+      --bg: #0b0d12;
+      --panel: #131720;
+      --panel-2: #1b2130;
+      --text: #edf1f7;
+      --muted: #9aa5b8;
+      --accent: #5b8cff;
+      --accent-2: #2f58c7;
+    }
+    [data-theme="emerald"] {
+      --bg: #081310;
+      --panel: #0f201b;
+      --panel-2: #173028;
+      --text: #e9f5f0;
+      --muted: #9bc0b2;
+      --accent: #22c58b;
+      --accent-2: #0f8a5f;
+    }
 
-const devTabBtn = document.getElementById("devTabBtn");
-const tabGeneral = document.getElementById("tab-general");
-const tabDeveloper = document.getElementById("tab-developer");
-const modalTitle = document.querySelector("#settingsModal h2");
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, var(--panel-2), var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
 
-let titleClicks = 0;
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(8px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.4px; }
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .header-actions { display: flex; gap: 8px; }
 
-function isDevUnlocked() {
-  const params = new URLSearchParams(location.search);
-  return params.get("dev") === "1" || sessionStorage.getItem(DEV_SESSION_KEY) === "1";
-}
+    button, select, input {
+      font: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    button { cursor: pointer; }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      color: #fff;
+      font-weight: 600;
+    }
 
-function setActiveTab(name) {
-  const showDev = name === "developer" && isDevUnlocked();
-  tabGeneral.hidden = showDev;
-  tabDeveloper.hidden = !showDev;
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.tab === (showDev ? "developer" : "general"));
-  });
-}
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
 
-function syncSettingsAccess() {
-  const unlocked = isDevUnlocked();
-  devTabBtn.hidden = !unlocked;
-  if (!unlocked) setActiveTab("general");
-}
+    #chat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      padding-bottom: 12px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+    .msg.user { align-self: flex-end; background: var(--panel-2); }
+    .msg.assistant { align-self: flex-start; background: var(--panel); }
+    .msg.error { border-color: #ef4444; color: #fecaca; }
+    .role { font-size: 11px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
 
-async function unlockDeveloper() {
-  if (DEV_PASS_SHA256) {
-    const input = prompt("Developer passcode:");
-    if (!input) return;
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
-    const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    if (hex !== DEV_PASS_SHA256) return;
-  }
-  sessionStorage.setItem(DEV_SESSION_KEY, "1");
-  syncSettingsAccess();
-  setActiveTab("developer");
-}
+    .composer {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px;
+    }
+    .composer input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 8px 10px;
+    }
 
-document.querySelectorAll(".tab-btn").forEach((btn) => {
-  btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
-});
+    footer {
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto 14px;
+      padding: 0 20px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
 
-modalTitle?.addEventListener("click", () => {
-  titleClicks += 1;
-  if (titleClicks >= 5) {
-    titleClicks = 0;
-    unlockDeveloper();
-  }
-});
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop[hidden] { display: none; }
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h2 { margin: 0; font-size: 18px; user-select: none; cursor: pointer; }
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .tab-btn.active { border-color: var(--accent); background: var(--panel-2); }
+    .panel { display: flex; flex-direction: column; gap: 10px; }
+    .panel[hidden] { display: none; }
+    label { font-size: 13px; color: var(--muted); }
+    .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Fylox AI</span>
+      <span id="modeBadge" class="badge">Live API</span>
+    </div>
+    <div class="header-actions">
+      <button id="exportBtn" type="button">Export Chat</button>
+      <button id="openSettingsBtn" type="button">Settings</button>
+    </div>
+  </header>
 
-document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "d") {
-    unlockDeveloper();
-  }
-});
+  <main>
+    <div id="chat"></div>
+    <form id="composer" class="composer">
+      <button id="voiceBtn" type="button" title="Voice input">Voice</button>
+      <input id="promptInput" type="text" placeholder="Ask anything..." autocomplete="off" />
+      <button class="primary" type="submit">Send</button>
+    </form>
+  </main>
 
-document.getElementById("lockDevBtn")?.addEventListener("click", () => {
-  sessionStorage.removeItem(DEV_SESSION_KEY);
-  syncSettingsAccess();
-});
+  <footer>
+    <span id="statusText">Ready</span>
+    <span id="endpointText"></span>
+  </footer>
 
-// Remove drag / dock position persistence
-localStorage.removeItem("fylox_drag_layout");
-localStorage.removeItem("fylox_positions");
-syncSettingsAccess();
+  <div id="settingsBackdrop" class="modal-backdrop" hidden>
+    <div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">Fylox AI Settings</h2>
+        <button id="closeSettingsBtn" type="button">✕</button>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="general">General</button>
+        <button id="devTabBtn" type="button" class="tab-btn" data-tab="developer" hidden>Developer</button>
+      </div>
+
+      <div id="tab-general" class="panel">
+        <label for="themeSelect">Theme</label>
+        <select id="themeSelect">
+          <option value="crimson">Crimson</option>
+          <option value="obsidian">Obsidian</option>
+          <option value="emerald">Emerald</option>
+        </select>
+
+        <label for="voiceRepliesSelect">Voice Room Replies</label>
+        <select id="voiceRepliesSelect">
+          <option value="tts">Speak AI answers (TTS)</option>
+          <option value="off">Off</option>
+        </select>
+
+        <div class="row">
+          <button id="clearChatBtn" type="button">Clear Chat</button>
+          <button id="saveGeneralBtn" class="primary" type="button">Save</button>
+        </div>
+      </div>
+
+      <div id="tab-developer" class="panel" hidden>
+        <label for="endpointInput">Endpoint URL (Cloudflare Worker)</label>
+        <input id="endpointInput" type="url" placeholder="https://fylox-ai-worker.hristiandzhenev.workers.dev" />
+
+        <label for="modeSelect">Response Mode</label>
+        <select id="modeSelect">
+          <option value="live">Live API</option>
+          <option value="stub">Code Stub</option>
+        </select>
+
+        <div class="row">
+          <button id="lockDevBtn" type="button">Lock Developer Tab</button>
+          <button id="saveDevBtn" class="primary" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      settings: "fylox_settings_v1",
+      history: "fylox_history_v1",
+      devSession: "fylox_dev_unlocked_v1"
+    };
+    const DEV_PASS_SHA256 = ""; // Optional: lowercase SHA-256 hex of a passcode
+
+    const DEFAULT_SETTINGS = {
+      theme: "crimson",
+      voiceReplies: "tts",
+      mode: "live",
+      endpoint: "https://fylox-ai-worker.hristiandzhenev.workers.dev"
+    };
+
+    // Remove legacy drag/dock layout keys
+    ["fylox_drag_layout", "fylox_positions", "fylox_dock_state"].forEach((k) => localStorage.removeItem(k));
+
+    let settings = { ...DEFAULT_SETTINGS, ...loadJson(STORAGE_KEYS.settings, {}) };
+    let history = loadJson(STORAGE_KEYS.history, []);
+    let titleClicks = 0;
+
+    const chatEl = document.getElementById("chat");
+    const formEl = document.getElementById("composer");
+    const inputEl = document.getElementById("promptInput");
+    const statusEl = document.getElementById("statusText");
+    const endpointEl = document.getElementById("endpointText");
+    const modeBadgeEl = document.getElementById("modeBadge");
+
+    const backdropEl = document.getElementById("settingsBackdrop");
+    const modalTitleEl = document.getElementById("modalTitle");
+    const devTabBtn = document.getElementById("devTabBtn");
+    const tabGeneral = document.getElementById("tab-general");
+    const tabDeveloper = document.getElementById("tab-developer");
+
+    const themeSelect = document.getElementById("themeSelect");
+    const voiceRepliesSelect = document.getElementById("voiceRepliesSelect");
+    const endpointInput = document.getElementById("endpointInput");
+    const modeSelect = document.getElementById("modeSelect");
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveSettings() {
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+      applySettingsUI();
+    }
+
+    function applySettingsUI() {
+      document.documentElement.dataset.theme = settings.theme;
+      themeSelect.value = settings.theme;
+      voiceRepliesSelect.value = settings.voiceReplies;
+      endpointInput.value = settings.endpoint;
+      modeSelect.value = settings.mode;
+      modeBadgeEl.textContent = settings.mode === "live" ? "Live API" : "Code Stub";
+      endpointEl.textContent = isDevUnlocked() ? settings.endpoint : "";
+    }
+
+    function isDevUnlocked() {
+      const params = new URLSearchParams(location.search);
+      return params.get("dev") === "1" || sessionStorage.getItem(STORAGE_KEYS.devSession) === "1";
+    }
+
+    function setActiveTab(tabName) {
+      const allowDev = tabName === "developer" && isDevUnlocked();
+      tabGeneral.hidden = allowDev;
+      tabDeveloper.hidden = !allowDev;
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === (allowDev ? "developer" : "general"));
+      });
+    }
+
+    function syncDevAccess() {
+      const unlocked = isDevUnlocked();
+      devTabBtn.hidden = !unlocked;
+      if (!unlocked) setActiveTab("general");
+      applySettingsUI();
+    }
+
+    async function unlockDeveloper() {
+      if (DEV_PASS_SHA256) {
+        const pass = prompt("Enter developer passcode:");
+        if (!pass) return;
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pass));
+        const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+        if (hex !== DEV_PASS_SHA256) {
+          statusEl.textContent = "Invalid passcode";
+          return;
+        }
+      }
+      sessionStorage.setItem(STORAGE_KEYS.devSession, "1");
+      syncDevAccess();
+      setActiveTab("developer");
+    }
+
+    function renderChat() {
+      chatEl.innerHTML = "";
+      for (const m of history) {
+        const div = document.createElement("div");
+        div.className = `msg ${m.role}${m.error ? " error" : ""}`;
+        const role = document.createElement("div");
+        role.className = "role";
+        role.textContent = m.role === "user" ? "You" : "Fylox AI";
+        const body = document.createElement("div");
+        body.textContent = m.content;
+        div.append(role, body);
+        chatEl.appendChild(div);
+      }
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function speak(text) {
+      if (settings.voiceReplies !== "tts" || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function sendPrompt(prompt) {
+      const trimmed = prompt.trim();
+      if (!trimmed) return;
+
+      history.push({ role: "user", content: trimmed });
+      history = history.slice(-20);
+      localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(history));
+      renderChat();
+
+      const thinking = { role: "assistant", content: "Thinking..." };
+      history.push(thinking);
+      renderChat();
+      statusEl.textContent = "Generating reply...";
+
+      try {
+        let reply = "";
+        if (settings.mode !== "live" || !settings.endpoint) {
+          reply = "Code Stub is active. Unlock Developer in Settings to use Live API.";
+        } else {
+          const res = await fetch(settings.endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              prompt: trimmed,
+              messages: history.slice(-11, -1).map(({ role, content }) => ({ role, content }))
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          reply = data.reply || "No reply";
+        }
+
+        history[history.length - 1] = { role: "assistant", content: reply };
+        statusEl.textContent = "Ready";
+        speak(reply);
+      } catch (err) {
+        history[history.length - 1] = {
+          role: "assistant",
+          content: `Error: ${err.message || "Request failed"}`,
+          error: true
+        };
+        statusEl.textContent = "Error";
+      }
+
+      localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(history));
+      renderChat();
+    }
+
+    // Events
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = inputEl.value;
+      inputEl.value = "";
+      sendPrompt(text);
+    });
+
+    document.getElementById("openSettingsBtn").addEventListener("click", () => {
+      syncDevAccess();
+      backdropEl.hidden = false;
+    });
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+      backdropEl.hidden = true;
+    });
+    backdropEl.addEventListener("click", (e) => {
+      if (e.target === backdropEl) backdropEl.hidden = true;
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
+    });
+
+    modalTitleEl.addEventListener("click", () => {
+      titleClicks += 1;
+      if (titleClicks >= 5) {
+        titleClicks = 0;
+        unlockDeveloper();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "d") {
+        unlockDeveloper();
+      }
+    });
+
+    document.getElementById("saveGeneralBtn").addEventListener("click", () => {
+      settings.theme = themeSelect.value;
+      settings.voiceReplies = voiceRepliesSelect.value;
+      saveSettings();
+      backdropEl.hidden = true;
+    });
+
+    document.getElementById("saveDevBtn").addEventListener("click", () => {
+      settings.endpoint = endpointInput.value.trim() || DEFAULT_SETTINGS.endpoint;
+      settings.mode = modeSelect.value;
+      saveSettings();
+      backdropEl.hidden = true;
+    });
+
+    document.getElementById("lockDevBtn").addEventListener("click", () => {
+      sessionStorage.removeItem(STORAGE_KEYS.devSession);
+      syncDevAccess();
+    });
+
+    document.getElementById("clearChatBtn").addEventListener("click", () => {
+      history = [];
+      localStorage.removeItem(STORAGE_KEYS.history);
+      renderChat();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(history, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "fylox-ai-chat.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("voiceBtn").addEventListener("click", () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        statusEl.textContent = "Speech recognition not supported in this browser";
+        return;
+      }
+      const rec = new SR();
+      rec.lang = navigator.language || "en-US";
+      statusEl.textContent = "Listening...";
+      rec.onresult = (ev) => {
+        const transcript = ev.results[0]?.[0]?.transcript || "";
+        if (transcript) sendPrompt(transcript);
+      };
+      rec.onerror = () => { statusEl.textContent = "Voice input error"; };
+      rec.onend = () => { if (statusEl.textContent === "Listening...") statusEl.textContent = "Ready"; };
+      rec.start();
+    });
+
+    syncDevAccess();
+    renderChat();
+  </script>
+</body>
+</html>
