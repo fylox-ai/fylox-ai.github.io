@@ -14,11 +14,12 @@
       --accent-soft: rgba(16, 224, 138, 0.18);
       --accent-glow: rgba(16, 224, 138, 0.45);
       --pill-bg: rgba(5, 19, 24, 0.92);
-      --border: rgba(52, 211, 153, 0.26);
+      --border: rgba(52, 211, 153, 0.28);
       --text: #eefcf6;
       --muted: #8ab8a8;
       --user-bg: rgba(16, 185, 129, 0.22);
       --ai-bg: rgba(5, 22, 20, 0.88);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     body.theme-cyan {
@@ -29,7 +30,7 @@
       --accent: #22d3ee;
       --accent-soft: rgba(34, 211, 238, 0.18);
       --accent-glow: rgba(34, 211, 238, 0.45);
-      --border: rgba(34, 211, 238, 0.28);
+      --border: rgba(34, 211, 238, 0.3);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
@@ -38,34 +39,50 @@
     .ambient {
       position: fixed; inset: 0; z-index: 0; pointer-events: none;
       background:
-        radial-gradient(circle at 62% 45%, rgba(16, 224, 138, 0.36), transparent 46%),
-        radial-gradient(circle at 24% 78%, rgba(13, 148, 136, 0.28), transparent 48%),
-        radial-gradient(circle at 86% 18%, rgba(6, 95, 70, 0.35), transparent 44%),
+        radial-gradient(circle at 62% 45%, var(--accent-soft), transparent 48%),
+        radial-gradient(circle at 24% 78%, rgba(13, 148, 136, 0.25), transparent 50%),
+        radial-gradient(circle at 86% 18%, rgba(6, 95, 70, 0.3), transparent 46%),
         linear-gradient(135deg, var(--bg-0) 0%, var(--bg-1) 58%, #03110f 100%);
-      filter: blur(18px);
+      filter: blur(20px);
+      transition: background 0.45s var(--ease);
     }
 
     .app { position: relative; z-index: 2; width: 100%; height: 100%; display: flex; }
 
+    /* Sidebar + resizable divider */
     .sidebar {
-      width: 220px; flex-shrink: 0; background: var(--sidebar-bg);
-      border-right: 1px solid var(--border); display: flex; flex-direction: column;
-      padding: 12px 10px; gap: 10px; transition: width 0.18s ease, padding 0.18s ease;
+      width: 240px; min-width: 180px; max-width: 440px; flex-shrink: 0;
+      background: var(--sidebar-bg); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 12px 10px; gap: 10px;
+      transition: width 0.28s var(--ease), padding 0.28s var(--ease), opacity 0.22s var(--ease);
     }
-    .sidebar.collapsed { width: 0; padding: 0; overflow: hidden; border-right: none; }
+    .sidebar.resizing { transition: none; }
+    .sidebar.collapsed { width: 0 !important; min-width: 0; padding: 0; opacity: 0; overflow: hidden; border-right: none; }
+
+    .resizer {
+      width: 5px; cursor: col-resize; background: transparent; flex-shrink: 0;
+      transition: background 0.2s var(--ease); z-index: 15; touch-action: none;
+    }
+    .resizer:hover, .resizer.active { background: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
 
     .new-chat-pill {
-      width: 100%; border: none; border-radius: 999px; padding: 9px 14px;
-      background: var(--accent); color: #03140e; font-weight: 700; font-size: 13px;
-      cursor: pointer; box-shadow: 0 0 18px var(--accent-glow);
+      width: 100%; border: none; border-radius: 999px; padding: 10px 14px;
+      background: var(--accent); color: #03140e; font-weight: 800; font-size: 13px;
+      cursor: pointer; box-shadow: 0 0 20px var(--accent-glow);
+      transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease), filter 0.2s;
     }
-    .sidebar-label { font-size: 11px; color: var(--muted); padding: 2px 6px; text-transform: uppercase; }
-    .history-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    .new-chat-pill:hover { transform: translateY(-2px); box-shadow: 0 6px 26px var(--accent-glow); }
+    .new-chat-pill:active { transform: translateY(0) scale(0.97); }
+
+    .sidebar-label { font-size: 11px; color: var(--muted); padding: 2px 6px; text-transform: uppercase; letter-spacing: 0.6px; }
+    .history-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 
     .history-row {
-      display: flex; align-items: center; gap: 4px; border-radius: 10px;
-      padding: 6px 8px; border: 1px solid transparent; background: rgba(255,255,255,0.02);
+      display: flex; align-items: center; gap: 4px; border-radius: 11px;
+      padding: 7px 9px; border: 1px solid transparent; background: rgba(255,255,255,0.025);
+      transition: transform 0.18s var(--ease), background 0.18s var(--ease), border-color 0.18s var(--ease);
     }
+    .history-row:hover { transform: translateX(3px); background: rgba(255,255,255,0.05); }
     .history-row.active { border-color: var(--border); background: var(--accent-soft); }
     .history-btn {
       flex: 1; border: none; background: transparent; color: var(--text);
@@ -74,8 +91,11 @@
     }
     .history-del {
       border: none; background: transparent; color: var(--muted);
-      font-size: 11px; cursor: pointer; padding: 2px 5px; border-radius: 6px;
+      font-size: 12px; cursor: pointer; padding: 2px 6px; border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
     }
+    .history-del:hover { color: #fff; background: rgba(255,255,255,0.12); }
+
     .sidebar-footer {
       border-top: 1px solid var(--border); padding-top: 8px;
       display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted);
@@ -84,42 +104,106 @@
     .main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
 
     .topbar {
-      height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
-      background: var(--topbar-bg); border-bottom: 1px solid var(--border); backdrop-filter: blur(10px); z-index: 20;
+      height: 52px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+      background: var(--topbar-bg); border-bottom: 1px solid var(--border); backdrop-filter: blur(12px); z-index: 30;
     }
-    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; position: relative; }
 
-    .icon-btn {
-      border: 1px solid var(--border); background: rgba(4, 18, 16, 0.8); color: var(--text);
-      border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    .btn {
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(16, 40, 35, 0.9), rgba(6, 20, 18, 0.92));
+      color: var(--text); border-radius: 10px; padding: 7px 13px; font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.08);
+      transition: transform 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), background 0.2s var(--ease);
     }
-    .icon-btn:hover, .icon-btn.active { background: var(--accent-soft); border-color: var(--accent); }
+    .btn:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 6px 20px var(--accent-soft); }
+    .btn:active { transform: translateY(0) scale(0.96); }
+    .btn.active { border-color: var(--accent); background: var(--accent-soft); color: #fff; }
+    .caret { font-size: 10px; opacity: 0.85; transition: transform 0.25s var(--ease); }
+    .btn[aria-expanded="true"] .caret { transform: rotate(180deg); }
 
+    /* Toolbox & Theme dropdowns (pointing down) */
+    .menu {
+      position: fixed; top: 58px; min-width: 215px; padding: 8px;
+      border-radius: 14px; border: 1px solid var(--border);
+      background: rgba(5, 19, 17, 0.97); backdrop-filter: blur(16px);
+      box-shadow: 0 18px 44px rgba(0,0,0,0.65), 0 0 24px var(--accent-soft);
+      z-index: 90; display: flex; flex-direction: column; gap: 4px;
+      opacity: 0; transform: translateY(-10px) scale(0.97); pointer-events: none;
+      transition: opacity 0.24s var(--ease), transform 0.28s var(--ease);
+    }
+    .menu.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+
+    .menu-item {
+      width: 100%; border: 1px solid transparent; background: transparent; color: var(--text);
+      padding: 9px 11px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.16s var(--ease);
+    }
+    .menu-item:hover { background: var(--accent-soft); border-color: var(--border); transform: translateX(2px); }
+    .swatch { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
+
+    /* Settings modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px);
+      display: grid; place-items: center; opacity: 0; pointer-events: none;
+      transition: opacity 0.25s var(--ease);
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+    .modal {
+      width: 360px; max-width: calc(100vw - 24px); padding: 16px; border-radius: 16px;
+      border: 1px solid var(--border); background: rgba(6, 22, 19, 0.98);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.75); display: flex; flex-direction: column; gap: 12px;
+      transform: translateY(-14px) scale(0.96); transition: transform 0.3s var(--ease);
+    }
+    .modal-backdrop.open .modal { transform: translateY(0) scale(1); }
+    .modal-row { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+    .modal input, .modal select {
+      padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border);
+      background: #041210; color: var(--text); font-size: 12px; outline: none;
+    }
+
+    /* Stage + animated hero/composer transition */
     .stage {
-      position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 28px; padding: 24px 20px 22px;
+      position: relative; flex: 1; min-height: 0; width: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; overflow: hidden;
     }
 
     .hero {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -115%) scale(1);
       display: flex; flex-direction: column; align-items: center; gap: 14px;
-      text-align: center; user-select: none; padding: 12px 18px; border-radius: 18px;
+      text-align: center; user-select: none; padding: 14px 22px; border-radius: 20px;
+      opacity: 1; z-index: 10;
+      transition: transform 0.62s var(--ease), opacity 0.45s var(--ease);
     }
-    .hero.hidden { display: none; }
-
+    .hero.hidden {
+      transform: translate(-50%, -155%) scale(0.92);
+      opacity: 0; pointer-events: none;
+    }
     .logo-mark {
-      width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center;
-      background: linear-gradient(145deg, #22d3ee 0%, var(--accent) 70%);
-      box-shadow: 0 0 28px var(--accent-glow); color: #031510; font-size: 28px; font-weight: 900;
+      width: 60px; height: 60px; border-radius: 17px; display: grid; place-items: center;
+      background: linear-gradient(145deg, #22d3ee 0%, var(--accent) 75%);
+      box-shadow: 0 0 30px var(--accent-glow); color: #031510; font-size: 30px; font-weight: 900;
     }
     .hero h1 { font-size: clamp(28px, 4vw, 44px); font-weight: 800; letter-spacing: -0.5px; }
 
     .messages {
       width: 100%; max-width: 780px; flex: 1; min-height: 0; overflow-y: auto;
-      display: none; flex-direction: column; gap: 12px; padding: 8px 6px 14px;
+      display: flex; flex-direction: column; gap: 12px; padding: 8px 6px 96px;
+      opacity: 0; transform: translateY(18px); pointer-events: none;
+      transition: opacity 0.5s var(--ease), transform 0.55s var(--ease);
     }
-    .messages.active { display: flex; }
+    .messages.active { opacity: 1; transform: translateY(0); pointer-events: auto; }
 
-    .bubble { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); font-size: 14px; line-height: 1.5; word-break: break-word; }
+    .bubble {
+      padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border);
+      font-size: 14px; line-height: 1.5; word-break: break-word;
+      animation: bubbleIn 0.35s var(--ease) both;
+    }
+    @keyframes bubbleIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     .bubble.user { align-self: flex-end; max-width: 82%; background: var(--user-bg); }
     .bubble.ai { align-self: stretch; background: var(--ai-bg); }
 
@@ -128,19 +212,30 @@
     .copy-btn { border: 1px solid var(--border); background: var(--accent-soft); color: var(--text); padding: 3px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
     pre { margin: 0; padding: 10px; overflow-x: auto; font-size: 12px; color: #e6fff6; font-family: ui-monospace, monospace; }
 
+    /* Composer starts centered, glides smoothly to bottom on first msg */
     .composer-wrap {
-      width: 100%; max-width: 680px; margin: 0 auto;
+      position: absolute; left: 50%; top: 50%;
+      transform: translate(-50%, 38%);
+      width: min(680px, calc(100% - 32px));
       display: flex; flex-direction: column; gap: 7px; z-index: 30;
+      transition: top 0.68s var(--ease), left 0.68s var(--ease), transform 0.68s var(--ease);
     }
+    .composer-wrap.docked {
+      top: calc(100% - 14px);
+      transform: translate(-50%, -100%);
+    }
+    .composer-wrap.dragging, .hero.dragging { transition: none !important; }
+
     .composer {
       display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; border-radius: 999px;
-      background: var(--pill-bg); border: 1px solid var(--border); box-shadow: 0 0 26px rgba(16, 224, 138, 0.16);
+      background: var(--pill-bg); border: 1px solid var(--border); box-shadow: 0 0 28px var(--accent-soft);
     }
     .drag-handle {
-      width: 28px; height: 28px; border-radius: 50%; border: 1px dashed var(--border);
+      width: 30px; height: 30px; border-radius: 50%; border: 1px dashed var(--border);
       background: transparent; color: var(--muted); font-size: 13px; cursor: grab; flex-shrink: 0;
-      display: grid; place-items: center; touch-action: none;
+      display: grid; place-items: center; touch-action: none; transition: border-color 0.2s, color 0.2s;
     }
+    .drag-handle:hover { border-color: var(--accent); color: var(--text); }
     body.layout-edit .drag-handle, body.layout-edit .hero { outline: 2px dashed var(--accent); cursor: grab; }
 
     .composer textarea {
@@ -149,16 +244,23 @@
     }
     .send-orb {
       width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--accent);
-      color: #031510; font-weight: 900; font-size: 16px; cursor: pointer; box-shadow: 0 0 18px var(--accent-glow); flex-shrink: 0;
+      color: #031510; font-weight: 900; font-size: 16px; cursor: pointer;
+      box-shadow: 0 0 18px var(--accent-glow); flex-shrink: 0;
+      transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
     }
+    .send-orb:hover { transform: scale(1.07); }
+    .send-orb:active { transform: scale(0.95); }
     .status-line { text-align: center; font-size: 11px; color: var(--muted); }
 
+    /* Floating Studio Dock */
     .dock {
-      position: fixed; right: 18px; bottom: 92px; z-index: 60; width: 320px; display: none;
-      flex-direction: column; border-radius: 14px; border: 1px solid var(--border);
+      position: fixed; right: 18px; bottom: 24px; z-index: 60; width: 320px;
+      border-radius: 14px; border: 1px solid var(--border);
       background: rgba(4, 18, 16, 0.96); backdrop-filter: blur(14px); overflow: hidden;
+      opacity: 0; transform: translateY(12px) scale(0.97); pointer-events: none;
+      transition: opacity 0.24s var(--ease), transform 0.28s var(--ease);
     }
-    .dock.open { display: flex; }
+    .dock.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
     .dock-header {
       padding: 9px 12px; background: rgba(10, 34, 29, 0.95); border-bottom: 1px solid var(--border);
       display: flex; justify-content: space-between; align-items: center; cursor: grab; user-select: none; touch-action: none; font-size: 12px; font-weight: 700;
@@ -176,25 +278,26 @@
       <div class="history-list" id="history-list"></div>
       <div class="sidebar-footer">
         <span id="mode-label">Code Stub</span>
-        <button type="button" class="icon-btn" id="btn-clear">Clear</button>
+        <button type="button" class="btn" id="btn-clear" style="padding:4px 9px;">Clear</button>
       </div>
     </aside>
+
+    <div class="resizer" id="sidebar-resizer" title="Drag left/right to resize sidebar"></div>
 
     <main class="main">
       <header class="topbar">
         <div class="topbar-left">
-          <button type="button" class="icon-btn" id="btn-toggle-sidebar">☰</button>
-          <button type="button" class="icon-btn" id="btn-home">Home</button>
+          <button type="button" class="btn" id="btn-toggle-sidebar" title="Toggle Sidebar">☰</button>
+          <button type="button" class="btn" id="btn-home">Home</button>
         </div>
         <div class="topbar-right">
-          <button type="button" class="icon-btn" id="btn-layout">Drag Layout: OFF</button>
-          <button type="button" class="icon-btn" id="btn-theme">Theme</button>
-          <button type="button" class="icon-btn" id="btn-export">Export</button>
-          <button type="button" class="icon-btn" id="btn-dock">Dock</button>
+          <button type="button" class="btn" id="btn-toolbox" aria-expanded="false">
+            Toolbox <span class="caret">▼</span>
+          </button>
         </div>
       </header>
 
-      <section class="stage">
+      <section class="stage" id="stage">
         <div class="hero" id="hero">
           <div class="logo-mark">F</div>
           <h1>Welcome to Fylox AI</h1>
@@ -208,54 +311,132 @@
             <textarea id="prompt-input" rows="1" placeholder="Ask anything..."></textarea>
             <button type="submit" class="send-orb" id="btn-send" title="Send">➤</button>
           </form>
-          <div class="status-line" id="status-line">Ready • Type anywhere or drag ⋮⋮ to move bar</div>
+          <div class="status-line" id="status-line">Ready • Type anywhere or drag ⋮⋮</div>
         </div>
       </section>
     </main>
   </div>
 
+  <!-- Toolbox dropdown (pointing down) -->
+  <div class="menu" id="toolbox-menu" role="menu">
+    <button type="button" class="menu-item" id="menu-theme">
+      <span>Theme ▾</span>
+      <span id="theme-badge" style="color:var(--accent);">Emerald</span>
+    </button>
+    <button type="button" class="menu-item" id="menu-layout">
+      <span>Drag Layout</span>
+      <span id="layout-badge">OFF</span>
+    </button>
+    <button type="button" class="menu-item" id="menu-export">
+      <span>Export Chat</span>
+      <span>↓</span>
+    </button>
+    <button type="button" class="menu-item" id="menu-dock">
+      <span>Studio Dock</span>
+      <span>◫</span>
+    </button>
+    <button type="button" class="menu-item" id="menu-settings">
+      <span>Settings</span>
+      <span>⚙</span>
+    </button>
+  </div>
+
+  <!-- Theme chooser submenu (pointing down) -->
+  <div class="menu" id="theme-menu" role="menu">
+    <button type="button" class="menu-item" data-theme="emerald">
+      <span>Emerald</span>
+      <span class="swatch" style="background:#10e08a;color:#10e08a;"></span>
+    </button>
+    <button type="button" class="menu-item" data-theme="cyan">
+      <span>Cyan</span>
+      <span class="swatch" style="background:#22d3ee;color:#22d3ee;"></span>
+    </button>
+  </div>
+
+  <!-- Settings modal -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:14px;">Fylox AI Settings</strong>
+        <button type="button" class="btn" id="settings-close" style="padding:4px 9px;">✕</button>
+      </div>
+      <label class="modal-row">
+        <span>Endpoint URL (optional backend proxy)</span>
+        <input type="text" id="cfg-endpoint" placeholder="https://your-worker.example/api" />
+      </label>
+      <label class="modal-row">
+        <span>Response Mode</span>
+        <select id="cfg-mode">
+          <option value="stub">Code Stub</option>
+          <option value="live">Live API</option>
+        </select>
+      </label>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn" id="cfg-reset-pos">Reset Positions</button>
+        <button type="button" class="new-chat-pill" id="cfg-save" style="width:auto;padding:7px 14px;">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dock -->
   <section class="dock" id="dock">
     <div class="dock-header" id="dock-header">
       <span>Studio Dock (Drag)</span>
-      <button type="button" class="icon-btn" id="dock-close">✕</button>
+      <button type="button" class="btn" id="dock-close" style="padding:3px 8px;">✕</button>
     </div>
     <div class="dock-body">
-      <button type="button" class="icon-btn" id="dock-mode">Toggle Mode (Stub / Endpoint)</button>
-      <button type="button" class="icon-btn" id="dock-reset">Reset All Positions</button>
+      <button type="button" class="btn" id="dock-reset">Reset All Positions</button>
       <div id="dock-endpoint-info" style="color:var(--muted);">Endpoint: not set</div>
     </div>
   </section>
 
   <script>
     (() => {
-      const CHAT_KEY = "fylox_nexo_chats_v2";
-      const LAYOUT_KEY = "fylox_layout_pos_v2";
-      const ENDPOINT_URL = "";
+      const CHAT_KEY = "fylox_nexo_chats_v3";
+      const LAYOUT_KEY = "fylox_layout_pos_v3";
+      const CFG_KEY = "fylox_cfg_v3";
 
-      const safeStorage = {
+      const storage = {
         get(k) { try { return localStorage.getItem(k); } catch { return null; } },
         set(k, v) { try { localStorage.setItem(k, v); } catch {} },
         del(k) { try { localStorage.removeItem(k); } catch {} }
       };
 
       const $ = (id) => document.getElementById(id);
-      const sidebar = $("sidebar"), historyList = $("history-list"), hero = $("hero");
-      const messagesEl = $("messages"), composer = $("composer"), composerWrap = $("composer-wrap");
-      const composerHandle = $("composer-handle"), input = $("prompt-input"), statusLine = $("status-line");
-      const modeLabel = $("mode-label"), layoutBtn = $("btn-layout"), dock = $("dock"), dockHeader = $("dock-header");
+      const sidebar = $("sidebar"), resizer = $("sidebar-resizer"), historyList = $("history-list");
+      const hero = $("hero"), messagesEl = $("messages"), composerWrap = $("composer-wrap");
+      const composer = $("composer"), composerHandle = $("composer-handle"), input = $("prompt-input");
+      const statusLine = $("status-line"), modeLabel = $("mode-label");
+      const toolboxBtn = $("btn-toolbox"), toolboxMenu = $("toolbox-menu"), themeMenu = $("theme-menu");
+      const themeBadge = $("theme-badge"), layoutBadge = $("layout-badge"), dock = $("dock");
 
-      let useLiveEndpoint = false;
-      let layoutEdit = false;
+      let cfg = { endpoint: "", mode: "stub", theme: "emerald", sidebarWidth: 240 };
+      try { Object.assign(cfg, JSON.parse(storage.get(CFG_KEY) || "{}")); } catch {}
+      const saveCfg = () => storage.set(CFG_KEY, JSON.stringify(cfg));
+
       let chats = [];
-      try { chats = JSON.parse(safeStorage.get(CHAT_KEY) || "[]"); } catch { chats = []; }
-      if (!Array.isArray(chats) || !chats.length) {
-        chats = [{ id: "chat_" + Date.now(), title: "New Chat", messages: [] }];
-      }
+      try { chats = JSON.parse(storage.get(CHAT_KEY) || "[]"); } catch { chats = []; }
+      if (!Array.isArray(chats) || !chats.length) chats = [{ id: "chat_" + Date.now(), title: "New Chat", messages: [] }];
       let activeId = chats[0].id;
+      let forceHome = false;
+      let layoutEdit = false;
 
-      const saveChats = () => safeStorage.set(CHAT_KEY, JSON.stringify(chats));
+      const saveChats = () => storage.set(CHAT_KEY, JSON.stringify(chats));
       const activeChat = () => chats.find((c) => c.id === activeId) || chats[0];
       const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+
+      function applyTheme(t) {
+        cfg.theme = t === "cyan" ? "cyan" : "emerald";
+        document.body.classList.toggle("theme-cyan", cfg.theme === "cyan");
+        themeBadge.textContent = cfg.theme === "cyan" ? "Cyan" : "Emerald";
+        saveCfg();
+      }
+
+      function applyModeUI() {
+        const live = cfg.mode === "live" && Boolean(cfg.endpoint.trim());
+        modeLabel.textContent = live ? "Live API" : "Code Stub";
+        $("dock-endpoint-info").textContent = cfg.endpoint ? ("Endpoint: " + cfg.endpoint) : "Endpoint: not set";
+      }
 
       function formatReply(text) {
         const parts = String(text).split(/```([\w-]*)\n([\s\S]*?)```/g);
@@ -280,28 +461,29 @@
         `).join("");
       }
 
-      function renderMessages() {
+      function updateStageState() {
         const c = activeChat();
-        const has = Boolean(c && c.messages.length);
-        hero.classList.toggle("hidden", has);
-        messagesEl.classList.toggle("active", has);
-        messagesEl.innerHTML = has ? c.messages.map((m) => `<div class="bubble ${m.role}">${formatReply(m.text)}</div>`).join("") : "";
-        messagesEl.scrollTop = messagesEl.scrollHeight;
+        const inChat = !forceHome && Boolean(c && c.messages.length);
+        hero.classList.toggle("hidden", inChat);
+        messagesEl.classList.toggle("active", inChat);
+        const pos = loadLayout();
+        if (!pos["composer-wrap"]) {
+          composerWrap.classList.toggle("docked", inChat);
+        }
       }
 
-      function newChat() {
-        const id = "chat_" + Date.now();
-        chats.unshift({ id, title: "New Chat", messages: [] });
-        activeId = id;
-        saveChats();
-        renderHistory();
-        renderMessages();
-        statusLine.textContent = "New chat created.";
+      function renderMessages() {
+        const c = activeChat();
+        messagesEl.innerHTML = (c && c.messages.length)
+          ? c.messages.map((m) => `<div class="bubble ${m.role}">${formatReply(m.text)}</div>`).join("")
+          : "";
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+        updateStageState();
       }
 
       async function generateReply(prompt) {
-        if (useLiveEndpoint && ENDPOINT_URL) {
-          const res = await fetch(ENDPOINT_URL, {
+        if (cfg.mode === "live" && cfg.endpoint.trim()) {
+          const res = await fetch(cfg.endpoint.trim(), {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ prompt })
@@ -317,6 +499,7 @@
       async function sendPrompt() {
         const text = input.value.trim();
         if (!text) return;
+        forceHome = false;
         const c = activeChat();
         if (c.title === "New Chat") c.title = text.slice(0, 26);
         c.messages.push({ role: "user", text });
@@ -336,13 +519,75 @@
           c.messages.push({ role: "ai", text: "Error:\n```text\n" + err.message + "\n```" });
           saveChats();
           renderMessages();
-          statusLine.textContent = "Error — check Console (F12)";
+          statusLine.textContent = "Error — check Settings or Console";
         }
       }
 
+      // Menus (pointing down from Toolbox)
+      function closeMenus() {
+        toolboxMenu.classList.remove("open");
+        themeMenu.classList.remove("open");
+        toolboxBtn.setAttribute("aria-expanded", "false");
+      }
+
+      toolboxBtn.onclick = (e) => {
+        e.stopPropagation();
+        const open = !toolboxMenu.classList.contains("open");
+        closeMenus();
+        if (open) {
+          const r = toolboxBtn.getBoundingClientRect();
+          toolboxMenu.style.right = Math.max(12, window.innerWidth - r.right) + "px";
+          toolboxMenu.style.left = "auto";
+          toolboxMenu.classList.add("open");
+          toolboxBtn.setAttribute("aria-expanded", "true");
+        }
+      };
+
+      $("menu-theme").onclick = (e) => {
+        e.stopPropagation();
+        const r = $("menu-theme").getBoundingClientRect();
+        themeMenu.style.right = Math.max(12, window.innerWidth - r.right) + "px";
+        themeMenu.style.left = "auto";
+        themeMenu.classList.toggle("open");
+      };
+
+      themeMenu.querySelectorAll("[data-theme]").forEach((btn) => {
+        btn.onclick = () => { applyTheme(btn.dataset.theme); closeMenus(); statusLine.textContent = "Theme: " + btn.dataset.theme; };
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("#toolbox-menu") && !e.target.closest("#theme-menu") && !e.target.closest("#btn-toolbox")) {
+          closeMenus();
+        }
+      });
+
+      // Sidebar left/right resize
+      let resizing = false;
+      sidebar.style.width = (cfg.sidebarWidth || 240) + "px";
+      resizer.addEventListener("pointerdown", (e) => {
+        if (sidebar.classList.contains("collapsed")) return;
+        resizing = true;
+        sidebar.classList.add("resizing");
+        resizer.classList.add("active");
+        resizer.setPointerCapture(e.pointerId);
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (!resizing) return;
+        const w = Math.max(180, Math.min(440, e.clientX));
+        sidebar.style.width = w + "px";
+        cfg.sidebarWidth = w;
+      });
+      window.addEventListener("pointerup", () => {
+        if (!resizing) return;
+        resizing = false;
+        sidebar.classList.remove("resizing");
+        resizer.classList.remove("active");
+        saveCfg();
+      });
+
       // Free drag with localStorage
-      const loadLayout = () => { try { return JSON.parse(safeStorage.get(LAYOUT_KEY) || "{}"); } catch { return {}; } };
-      const saveLayout = (pos) => safeStorage.set(LAYOUT_KEY, JSON.stringify(pos));
+      const loadLayout = () => { try { return JSON.parse(storage.get(LAYOUT_KEY) || "{}"); } catch { return {}; } };
+      const saveLayout = (pos) => storage.set(LAYOUT_KEY, JSON.stringify(pos));
 
       function enableDrag(handle, target, needEdit = false) {
         let active = false, dx = 0, dy = 0;
@@ -350,20 +595,27 @@
           if (needEdit && !layoutEdit) return;
           if (e.target.closest("button") && e.target !== handle) return;
           active = true;
+          target.classList.add("dragging");
           const r = target.getBoundingClientRect();
           dx = e.clientX - r.left; dy = e.clientY - r.top;
-          target.style.position = "fixed"; target.style.left = r.left + "px"; target.style.top = r.top + "px";
-          target.style.right = "auto"; target.style.bottom = "auto"; target.style.margin = "0";
+          target.style.position = "fixed";
+          target.style.left = r.left + "px";
+          target.style.top = r.top + "px";
+          target.style.right = "auto";
+          target.style.bottom = "auto";
+          target.style.transform = "none";
+          target.style.margin = "0";
           handle.setPointerCapture(e.pointerId);
         });
         window.addEventListener("pointermove", (e) => {
           if (!active) return;
           target.style.left = Math.max(8, Math.min(window.innerWidth - target.offsetWidth - 8, e.clientX - dx)) + "px";
-          target.style.top = Math.max(54, Math.min(window.innerHeight - target.offsetHeight - 8, e.clientY - dy)) + "px";
+          target.style.top = Math.max(58, Math.min(window.innerHeight - target.offsetHeight - 8, e.clientY - dy)) + "px";
         });
         window.addEventListener("pointerup", () => {
           if (!active) return;
           active = false;
+          target.classList.remove("dragging");
           const pos = loadLayout();
           pos[target.id] = { left: parseFloat(target.style.left), top: parseFloat(target.style.top) };
           saveLayout(pos);
@@ -372,54 +624,82 @@
 
       enableDrag(composerHandle, composerWrap, false);
       enableDrag(hero, hero, true);
-      enableDrag(dockHeader, dock, false);
+      enableDrag($("dock-header"), dock, false);
+
+      function resetPositions() {
+        storage.del(LAYOUT_KEY);
+        ["composer-wrap", "hero", "dock"].forEach((id) => {
+          const el = $(id);
+          el.style.position = el.style.left = el.style.top = el.style.right = el.style.bottom = el.style.transform = el.style.margin = "";
+        });
+        updateStageState();
+        statusLine.textContent = "Positions reset.";
+      }
 
       const savedPos = loadLayout();
       for (const [id, coords] of Object.entries(savedPos)) {
         const el = $(id);
         if (el && coords) {
           el.style.position = "fixed"; el.style.left = coords.left + "px"; el.style.top = coords.top + "px";
-          el.style.right = "auto"; el.style.bottom = "auto"; el.style.margin = "0";
+          el.style.right = "auto"; el.style.bottom = "auto"; el.style.transform = "none"; el.style.margin = "0";
         }
       }
 
-      // Wire all buttons
-      $("btn-new-chat").onclick = newChat;
+      // Actions
+      $("btn-new-chat").onclick = () => {
+        forceHome = false;
+        const id = "chat_" + Date.now();
+        chats.unshift({ id, title: "New Chat", messages: [] });
+        activeId = id;
+        saveChats(); renderHistory(); renderMessages();
+        statusLine.textContent = "New chat created.";
+      };
       $("btn-toggle-sidebar").onclick = () => sidebar.classList.toggle("collapsed");
-      $("btn-home").onclick = () => { hero.classList.remove("hidden"); messagesEl.classList.remove("active"); };
+      $("btn-home").onclick = () => {
+        forceHome = true;
+        updateStageState();
+        statusLine.textContent = "Returned to Welcome.";
+      };
       $("btn-clear").onclick = () => { activeChat().messages = []; saveChats(); renderMessages(); statusLine.textContent = "Cleared."; };
-      $("btn-theme").onclick = () => { document.body.classList.toggle("theme-cyan"); statusLine.textContent = "Theme switched."; };
-      $("btn-export").onclick = () => {
+
+      $("menu-layout").onclick = () => {
+        layoutEdit = !layoutEdit;
+        document.body.classList.toggle("layout-edit", layoutEdit);
+        layoutBadge.textContent = layoutEdit ? "ON" : "OFF";
+        closeMenus();
+        statusLine.textContent = layoutEdit ? "Drag Welcome or ⋮⋮ bar." : "Layout locked.";
+      };
+      $("menu-export").onclick = () => {
         const blob = new Blob([JSON.stringify(activeChat(), null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a"); a.href = url; a.download = activeChat().id + ".json"; a.click();
         URL.revokeObjectURL(url);
+        closeMenus();
       };
-      $("btn-layout").onclick = () => {
-        layoutEdit = !layoutEdit;
-        document.body.classList.toggle("layout-edit", layoutEdit);
-        layoutBtn.classList.toggle("active", layoutEdit);
-        layoutBtn.textContent = layoutEdit ? "Drag Layout: ON" : "Drag Layout: OFF";
-        statusLine.textContent = layoutEdit ? "Drag Welcome banner or ⋮⋮ bar." : "Layout locked.";
+      $("menu-dock").onclick = () => { dock.classList.toggle("open"); closeMenus(); };
+      $("menu-settings").onclick = () => {
+        $("cfg-endpoint").value = cfg.endpoint || "";
+        $("cfg-mode").value = cfg.mode || "stub";
+        $("settings-modal").classList.add("open");
+        closeMenus();
       };
-      $("btn-dock").onclick = () => dock.classList.toggle("open");
+
+      $("settings-close").onclick = () => $("settings-modal").classList.remove("open");
+      $("cfg-reset-pos").onclick = resetPositions;
+      $("cfg-save").onclick = () => {
+        cfg.endpoint = $("cfg-endpoint").value.trim();
+        cfg.mode = $("cfg-mode").value;
+        saveCfg(); applyModeUI();
+        $("settings-modal").classList.remove("open");
+        statusLine.textContent = "Settings saved.";
+      };
+
       $("dock-close").onclick = () => dock.classList.remove("open");
-      $("dock-reset").onclick = () => {
-        safeStorage.del(LAYOUT_KEY);
-        ["composer-wrap", "hero", "dock"].forEach((id) => {
-          const el = $(id); el.style.position = el.style.left = el.style.top = el.style.right = el.style.bottom = el.style.margin = "";
-        });
-        statusLine.textContent = "Positions reset.";
-      };
-      $("dock-mode").onclick = () => {
-        useLiveEndpoint = Boolean(ENDPOINT_URL) && !useLiveEndpoint;
-        modeLabel.textContent = useLiveEndpoint ? "Live API" : "Code Stub";
-        $("dock-endpoint-info").textContent = ENDPOINT_URL ? ("Endpoint: " + ENDPOINT_URL) : "Endpoint: not set";
-      };
+      $("dock-reset").onclick = resetPositions;
 
       historyList.onclick = (e) => {
         const id = e.target.dataset.id, del = e.target.dataset.del;
-        if (id) { activeId = id; renderHistory(); renderMessages(); }
+        if (id) { forceHome = false; activeId = id; renderHistory(); renderMessages(); }
         if (del) {
           chats = chats.filter((c) => c.id !== del);
           if (!chats.length) chats = [{ id: "chat_" + Date.now(), title: "New Chat", messages: [] }];
@@ -436,7 +716,7 @@
         setTimeout(() => (btn.textContent = "Copy"), 1200);
       };
 
-      // Type anywhere to focus the composer
+      // Type anywhere to focus
       window.addEventListener("keydown", (e) => {
         const active = document.activeElement;
         const inField = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable);
@@ -448,6 +728,8 @@
       input.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendPrompt(); } };
       composer.onsubmit = (e) => { e.preventDefault(); sendPrompt(); };
 
+      applyTheme(cfg.theme);
+      applyModeUI();
       renderHistory();
       renderMessages();
     })();
