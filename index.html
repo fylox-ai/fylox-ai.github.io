@@ -6,89 +6,106 @@
   <title>Fylox AI</title>
   <style>
     :root {
-      --bg-0: #041311;
-      --bg-1: #07221d;
-      --sidebar-bg: #051512;
-      --topbar-bg: rgba(6, 26, 22, 0.78);
+      --bg-0: #031110;
+      --bg-1: #072320;
+      --sidebar-bg: #041312;
+      --topbar-bg: rgba(5, 24, 22, 0.78);
       --accent: #10e08a;
+      --accent-2: #06b6d4;
       --accent-soft: rgba(16, 224, 138, 0.18);
-      --accent-glow: rgba(16, 224, 138, 0.45);
+      --accent-2-soft: rgba(6, 182, 212, 0.16);
+      --accent-glow: rgba(16, 224, 138, 0.42);
       --pill-bg: rgba(5, 19, 24, 0.92);
       --border: rgba(52, 211, 153, 0.28);
       --text: #eefcf6;
       --muted: #8ab8a8;
-      --user-bg: rgba(16, 185, 129, 0.22);
-      --ai-bg: rgba(5, 22, 20, 0.9);
+      --user-bg: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(6, 182, 212, 0.18));
+      --ai-bg: linear-gradient(135deg, rgba(5, 22, 20, 0.92), rgba(7, 29, 34, 0.88));
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     body.theme-cyan {
-      --bg-0: #041118;
-      --bg-1: #072633;
-      --sidebar-bg: #04161f;
-      --topbar-bg: rgba(6, 26, 36, 0.78);
+      --bg-0: #03101a;
+      --bg-1: #08243a;
+      --sidebar-bg: #04131e;
+      --topbar-bg: rgba(6, 24, 38, 0.78);
       --accent: #22d3ee;
+      --accent-2: #3b82f6;
       --accent-soft: rgba(34, 211, 238, 0.18);
-      --accent-glow: rgba(34, 211, 238, 0.45);
+      --accent-2-soft: rgba(59, 130, 246, 0.18);
+      --accent-glow: rgba(34, 211, 238, 0.42);
       --border: rgba(34, 211, 238, 0.3);
-      --user-bg: rgba(34, 211, 238, 0.2);
-      --ai-bg: rgba(5, 22, 30, 0.9);
+      --user-bg: linear-gradient(135deg, rgba(34, 211, 238, 0.25), rgba(59, 130, 246, 0.2));
+      --ai-bg: linear-gradient(135deg, rgba(5, 22, 33, 0.92), rgba(10, 25, 48, 0.9));
     }
 
     body.theme-violet {
-      --bg-0: #0c0618;
-      --bg-1: #1b0d33;
-      --sidebar-bg: #0a0514;
-      --topbar-bg: rgba(18, 9, 34, 0.8);
+      --bg-0: #0a0516;
+      --bg-1: #1c0c36;
+      --sidebar-bg: #080412;
+      --topbar-bg: rgba(17, 8, 33, 0.82);
       --accent: #a855f7;
+      --accent-2: #ec4899;
       --accent-soft: rgba(168, 85, 247, 0.2);
-      --accent-glow: rgba(168, 85, 247, 0.45);
+      --accent-2-soft: rgba(236, 72, 153, 0.16);
+      --accent-glow: rgba(168, 85, 247, 0.44);
       --border: rgba(192, 132, 252, 0.32);
-      --user-bg: rgba(168, 85, 247, 0.24);
-      --ai-bg: rgba(15, 8, 28, 0.92);
+      --user-bg: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(236, 72, 153, 0.18));
+      --ai-bg: linear-gradient(135deg, rgba(15, 8, 28, 0.93), rgba(28, 10, 34, 0.88));
     }
 
     body.theme-crimson {
-      --bg-0: #140509;
-      --bg-1: #2b0a14;
-      --sidebar-bg: #110408;
-      --topbar-bg: rgba(28, 7, 14, 0.8);
+      --bg-0: #120509;
+      --bg-1: #2b0b16;
+      --sidebar-bg: #0e0407;
+      --topbar-bg: rgba(26, 7, 14, 0.82);
       --accent: #fb7185;
+      --accent-2: #f59e0b;
       --accent-soft: rgba(251, 113, 133, 0.2);
-      --accent-glow: rgba(251, 113, 133, 0.45);
+      --accent-2-soft: rgba(245, 158, 11, 0.16);
+      --accent-glow: rgba(251, 113, 133, 0.42);
       --border: rgba(251, 113, 133, 0.32);
-      --user-bg: rgba(244, 63, 94, 0.22);
-      --ai-bg: rgba(24, 7, 13, 0.92);
+      --user-bg: linear-gradient(135deg, rgba(244, 63, 94, 0.26), rgba(245, 158, 11, 0.18));
+      --ai-bg: linear-gradient(135deg, rgba(24, 7, 13, 0.93), rgba(34, 16, 10, 0.88));
     }
 
     body.theme-dark {
-      --bg-0: #050608;
-      --bg-1: #0c0f14;
-      --sidebar-bg: #06070a;
-      --topbar-bg: rgba(10, 12, 17, 0.86);
-      --accent: #94a3b8;
-      --accent-soft: rgba(148, 163, 184, 0.16);
-      --accent-glow: rgba(148, 163, 184, 0.32);
-      --pill-bg: rgba(11, 14, 20, 0.95);
-      --border: rgba(148, 163, 184, 0.25);
+      --bg-0: #05070b;
+      --bg-1: #0e141f;
+      --sidebar-bg: #06080d;
+      --topbar-bg: rgba(10, 14, 22, 0.86);
+      --accent: #cbd5e1;
+      --accent-2: #38bdf8;
+      --accent-soft: rgba(148, 163, 184, 0.14);
+      --accent-2-soft: rgba(56, 189, 248, 0.12);
+      --accent-glow: rgba(148, 163, 184, 0.3);
+      --pill-bg: rgba(11, 15, 23, 0.95);
+      --border: rgba(148, 163, 184, 0.24);
       --text: #f1f5f9;
       --muted: #94a3b8;
-      --user-bg: rgba(71, 85, 105, 0.36);
-      --ai-bg: rgba(15, 19, 26, 0.94);
+      --user-bg: linear-gradient(135deg, rgba(71, 85, 105, 0.38), rgba(30, 58, 95, 0.28));
+      --ai-bg: linear-gradient(135deg, rgba(15, 19, 28, 0.95), rgba(12, 22, 34, 0.92));
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
     html, body { width: 100%; height: 100%; overflow: hidden; color: var(--text); background: var(--bg-0); }
 
     .ambient {
-      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      position: fixed; inset: -14%; z-index: 0; pointer-events: none;
       background:
-        radial-gradient(circle at 62% 45%, var(--accent-soft), transparent 48%),
-        radial-gradient(circle at 24% 78%, var(--accent-soft), transparent 52%),
-        radial-gradient(circle at 86% 18%, rgba(255, 255, 255, 0.04), transparent 46%),
-        linear-gradient(135deg, var(--bg-0) 0%, var(--bg-1) 58%, var(--bg-0) 100%);
-      filter: blur(22px);
-      transition: background 0.5s var(--ease);
+        radial-gradient(circle at 22% 28%, var(--accent-soft), transparent 46%),
+        radial-gradient(circle at 78% 36%, var(--accent-2-soft), transparent 50%),
+        radial-gradient(circle at 52% 82%, var(--accent-soft), transparent 52%),
+        linear-gradient(125deg, var(--bg-0) 0%, var(--bg-1) 52%, var(--bg-0) 100%);
+      filter: blur(28px);
+      animation: ambientDrift 28s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+
+    @keyframes ambientDrift {
+      0% { transform: translate3d(-2%, -2%, 0) scale(1.03) rotate(0deg); }
+      50% { transform: translate3d(2.5%, 1.5%, 0) scale(1.09) rotate(1.5deg); }
+      100% { transform: translate3d(-1.5%, 3%, 0) scale(1.05) rotate(-1deg); }
     }
 
     .app { position: relative; z-index: 2; width: 100%; height: 100%; display: flex; }
@@ -110,7 +127,8 @@
 
     .new-chat-pill {
       width: 100%; border: none; border-radius: 999px; padding: 10px 14px;
-      background: var(--accent); color: #05080a; font-weight: 800; font-size: 13px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #05080a; font-weight: 800; font-size: 13px;
       cursor: pointer; box-shadow: 0 0 20px var(--accent-glow);
       transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease);
     }
@@ -165,7 +183,7 @@
     .btn[aria-expanded="true"] .caret { transform: rotate(180deg); }
 
     .menu {
-      position: fixed; top: 58px; min-width: 225px; padding: 8px;
+      position: fixed; top: 58px; min-width: 230px; padding: 8px;
       border-radius: 14px; border: 1px solid var(--border);
       background: rgba(8, 16, 18, 0.97); backdrop-filter: blur(16px);
       box-shadow: 0 18px 44px rgba(0,0,0,0.65), 0 0 24px var(--accent-soft);
@@ -194,7 +212,7 @@
     }
     .menu-item:hover { background: var(--accent-soft); border-color: var(--border); transform: translateX(2px); }
     .menu-item.active-theme { border-color: var(--accent); background: var(--accent-soft); }
-    .swatch { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
+    .swatch { width: 22px; height: 12px; border-radius: 999px; box-shadow: 0 0 10px rgba(255,255,255,0.12); }
 
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px);
@@ -235,7 +253,7 @@
     }
     .logo-mark {
       width: 60px; height: 60px; border-radius: 17px; display: grid; place-items: center;
-      background: linear-gradient(145deg, rgba(255,255,255,0.45), var(--accent) 75%);
+      background: linear-gradient(145deg, var(--accent-2), var(--accent) 75%);
       box-shadow: 0 0 30px var(--accent-glow); color: #05080a; font-size: 30px; font-weight: 900;
     }
     .hero h1 { font-size: clamp(28px, 4vw, 44px); font-weight: 800; letter-spacing: -0.5px; }
@@ -278,17 +296,14 @@
     .composer-wrap.dragging, .hero.dragging { transition: none !important; }
 
     .composer {
-      display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; border-radius: 999px;
+      display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 14px; border-radius: 999px;
       background: var(--pill-bg); border: 1px solid var(--border); box-shadow: 0 0 28px var(--accent-soft);
+      cursor: grab;
     }
-    .drag-handle {
-      width: 30px; height: 30px; border-radius: 50%; border: 1px dashed var(--border);
-      background: transparent; color: var(--muted); font-size: 13px; cursor: grab; flex-shrink: 0;
-      display: grid; place-items: center; touch-action: none;
-    }
+    .composer:active { cursor: grabbing; }
     .voice-btn {
-      height: 30px; padding: 0 10px; border-radius: 999px;
-      border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+      height: 32px; padding: 0 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.05);
       color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer;
       display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
       transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
@@ -302,14 +317,16 @@
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.05); }
     }
-    body.layout-edit .drag-handle, body.layout-edit .hero { outline: 2px dashed var(--accent); cursor: grab; }
+    body.layout-edit .composer, body.layout-edit .hero { outline: 2px dashed var(--accent); }
 
     .composer textarea {
       flex: 1; border: none; background: transparent; color: var(--text);
       font-size: 14px; line-height: 1.35; resize: none; max-height: 110px; outline: none;
+      cursor: text;
     }
     .send-orb {
-      width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--accent);
+      width: 38px; height: 38px; border-radius: 50%; border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #05080a; font-weight: 900; font-size: 16px; cursor: pointer;
       box-shadow: 0 0 18px var(--accent-glow); flex-shrink: 0;
       transition: transform 0.18s var(--ease);
@@ -371,14 +388,13 @@
 
         <div class="composer-wrap" id="composer-wrap">
           <form class="composer" id="composer" action="javascript:void(0)">
-            <button type="button" class="drag-handle" id="composer-handle" title="Drag message bar">⋮⋮</button>
             <button type="button" class="voice-btn" id="btn-voice" title="Voice Room (Speak to AI)" aria-pressed="false">
               <span>🎙️</span><span>Voice</span>
             </button>
             <textarea id="prompt-input" rows="1" placeholder="Ask anything..."></textarea>
             <button type="submit" class="send-orb" id="btn-send" title="Send">➤</button>
           </form>
-          <div class="status-line" id="status-line">Ready • Voice Room ready • Type anywhere or drag ⋮⋮</div>
+          <div class="status-line" id="status-line">Ready • Voice Room ready • Type anywhere</div>
         </div>
       </section>
     </main>
@@ -412,7 +428,7 @@
     </button>
   </div>
 
-  <!-- Theme chooser submenu (5 themes + X close) -->
+  <!-- Theme chooser submenu (5 gradient themes + X close) -->
   <div class="menu" id="theme-menu" role="menu">
     <div class="menu-header">
       <span>Choose Theme</span>
@@ -420,23 +436,23 @@
     </div>
     <button type="button" class="menu-item" data-theme="emerald">
       <span>Emerald</span>
-      <span class="swatch" style="background:#10e08a;color:#10e08a;"></span>
+      <span class="swatch" style="background:linear-gradient(135deg,#10e08a,#06b6d4);"></span>
     </button>
     <button type="button" class="menu-item" data-theme="cyan">
       <span>Cyan</span>
-      <span class="swatch" style="background:#22d3ee;color:#22d3ee;"></span>
+      <span class="swatch" style="background:linear-gradient(135deg,#22d3ee,#3b82f6);"></span>
     </button>
     <button type="button" class="menu-item" data-theme="violet">
       <span>Violet</span>
-      <span class="swatch" style="background:#a855f7;color:#a855f7;"></span>
+      <span class="swatch" style="background:linear-gradient(135deg,#a855f7,#ec4899);"></span>
     </button>
     <button type="button" class="menu-item" data-theme="crimson">
       <span>Crimson</span>
-      <span class="swatch" style="background:#fb7185;color:#fb7185;"></span>
+      <span class="swatch" style="background:linear-gradient(135deg,#fb7185,#f59e0b);"></span>
     </button>
     <button type="button" class="menu-item" data-theme="dark">
       <span>Dark</span>
-      <span class="swatch" style="background:#94a3b8;color:#94a3b8;"></span>
+      <span class="swatch" style="background:linear-gradient(135deg,#cbd5e1,#38bdf8);"></span>
     </button>
   </div>
 
@@ -486,9 +502,9 @@
 
   <script>
     (() => {
-      const CHAT_KEY = "fylox_nexo_chats_v5";
-      const LAYOUT_KEY = "fylox_layout_pos_v5";
-      const CFG_KEY = "fylox_cfg_v5";
+      const CHAT_KEY = "fylox_nexo_chats_v6";
+      const LAYOUT_KEY = "fylox_layout_pos_v6";
+      const CFG_KEY = "fylox_cfg_v6";
       const THEMES = {
         emerald: "Emerald",
         cyan: "Cyan",
@@ -506,7 +522,7 @@
       const $ = (id) => document.getElementById(id);
       const sidebar = $("sidebar"), resizer = $("sidebar-resizer"), historyList = $("history-list");
       const hero = $("hero"), messagesEl = $("messages"), composerWrap = $("composer-wrap");
-      const composer = $("composer"), composerHandle = $("composer-handle"), voiceBtn = $("btn-voice");
+      const composer = $("composer"), voiceBtn = $("btn-voice");
       const input = $("prompt-input"), statusLine = $("status-line"), modeLabel = $("mode-label");
       const toolboxBtn = $("btn-toolbox"), toolboxMenu = $("toolbox-menu"), themeMenu = $("theme-menu");
       const themeBadge = $("theme-badge"), layoutBadge = $("layout-badge"), dock = $("dock");
@@ -554,9 +570,7 @@
         const parts = String(text).split(/```([\w-]*)\n([\s\S]*?)```/g);
         let html = "";
         for (let i = 0; i < parts.length; i += 3) {
-          if (parts[i]) {
-            html += `<div style="white-space:pre-wrap;">${formatInline(parts[i])}</div>`;
-          }
+          if (parts[i]) html += `<div style="white-space:pre-wrap;">${formatInline(parts[i])}</div>`;
           if (parts[i + 2] !== undefined) {
             const lang = parts[i + 1] || "code";
             const code = esc(parts[i + 2].trim());
@@ -605,8 +619,7 @@
         const plain = String(text).replace(/```[\s\S]*?```/g, "code block").replace(/\*\*|`/g, "").trim();
         if (!plain) return;
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(plain.slice(0, 260));
-        window.speechSynthesis.speak(utter);
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(plain.slice(0, 260)));
       }
 
       function buildStubReply(prompt) {
@@ -655,26 +668,21 @@
         c.messages.push({ role: "user", text });
         input.value = "";
         input.style.height = "auto";
-        saveChats();
-        renderHistory();
-        renderMessages();
+        saveChats(); renderHistory(); renderMessages();
         statusLine.textContent = "Generating...";
         try {
           const reply = await generateReply(text);
           c.messages.push({ role: "ai", text: reply });
-          saveChats();
-          renderMessages();
+          saveChats(); renderMessages();
           statusLine.textContent = "Done";
           if (fromVoice) speakReply(reply);
         } catch (err) {
           c.messages.push({ role: "ai", text: "Error:\n```text\n" + err.message + "\n```" });
-          saveChats();
-          renderMessages();
+          saveChats(); renderMessages();
           statusLine.textContent = "Error — check Settings or Console";
         }
       }
 
-      // Voice Room (SpeechRecognition)
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       let rec = null, listening = false;
       if (SpeechRec) {
@@ -683,10 +691,7 @@
         rec.interimResults = false;
         rec.onresult = (e) => {
           const transcript = e.results?.[0]?.[0]?.transcript || "";
-          if (transcript) {
-            input.value = transcript;
-            sendPrompt(true);
-          }
+          if (transcript) { input.value = transcript; sendPrompt(true); }
         };
         rec.onend = () => {
           listening = false;
@@ -694,20 +699,12 @@
           voiceBtn.setAttribute("aria-pressed", "false");
           voiceBtn.lastElementChild.textContent = "Voice";
         };
-        rec.onerror = () => {
-          statusLine.textContent = "Mic blocked or unavailable.";
-        };
+        rec.onerror = () => { statusLine.textContent = "Mic blocked or unavailable."; };
       }
 
       voiceBtn.onclick = () => {
-        if (!rec) {
-          statusLine.textContent = "Voice Room not supported in this browser.";
-          return;
-        }
-        if (listening) {
-          rec.stop();
-          return;
-        }
+        if (!rec) { statusLine.textContent = "Voice Room not supported in this browser."; return; }
+        if (listening) { rec.stop(); return; }
         listening = true;
         voiceBtn.classList.add("listening");
         voiceBtn.setAttribute("aria-pressed", "true");
@@ -764,23 +761,17 @@
       sidebar.style.width = (cfg.sidebarWidth || 240) + "px";
       resizer.addEventListener("pointerdown", (e) => {
         if (sidebar.classList.contains("collapsed")) return;
-        resizing = true;
-        sidebar.classList.add("resizing");
-        resizer.classList.add("active");
+        resizing = true; sidebar.classList.add("resizing"); resizer.classList.add("active");
         resizer.setPointerCapture(e.pointerId);
       });
       window.addEventListener("pointermove", (e) => {
         if (!resizing) return;
         const w = Math.max(180, Math.min(440, e.clientX));
-        sidebar.style.width = w + "px";
-        cfg.sidebarWidth = w;
+        sidebar.style.width = w + "px"; cfg.sidebarWidth = w;
       });
       window.addEventListener("pointerup", () => {
         if (!resizing) return;
-        resizing = false;
-        sidebar.classList.remove("resizing");
-        resizer.classList.remove("active");
-        saveCfg();
+        resizing = false; sidebar.classList.remove("resizing"); resizer.classList.remove("active"); saveCfg();
       });
 
       const loadLayout = () => { try { return JSON.parse(storage.get(LAYOUT_KEY) || "{}"); } catch { return {}; } };
@@ -790,18 +781,15 @@
         let active = false, dx = 0, dy = 0;
         handle.addEventListener("pointerdown", (e) => {
           if (needEdit && !layoutEdit) return;
-          if (e.target.closest("button") && e.target !== handle) return;
+          if (e.target.closest("button, textarea") && handle === composer) return;
           active = true;
           target.classList.add("dragging");
           const r = target.getBoundingClientRect();
           dx = e.clientX - r.left; dy = e.clientY - r.top;
           target.style.position = "fixed";
-          target.style.left = r.left + "px";
-          target.style.top = r.top + "px";
-          target.style.right = "auto";
-          target.style.bottom = "auto";
-          target.style.transform = "none";
-          target.style.margin = "0";
+          target.style.left = r.left + "px"; target.style.top = r.top + "px";
+          target.style.right = "auto"; target.style.bottom = "auto";
+          target.style.transform = "none"; target.style.margin = "0";
           handle.setPointerCapture(e.pointerId);
         });
         window.addEventListener("pointermove", (e) => {
@@ -811,15 +799,14 @@
         });
         window.addEventListener("pointerup", () => {
           if (!active) return;
-          active = false;
-          target.classList.remove("dragging");
+          active = false; target.classList.remove("dragging");
           const pos = loadLayout();
           pos[target.id] = { left: parseFloat(target.style.left), top: parseFloat(target.style.top) };
           saveLayout(pos);
         });
       }
 
-      enableDrag(composerHandle, composerWrap, false);
+      enableDrag(composer, composerWrap, false);
       enableDrag(hero, hero, true);
       enableDrag($("dock-header"), dock, false);
 
@@ -846,16 +833,11 @@
         forceHome = false;
         const id = "chat_" + Date.now();
         chats.unshift({ id, title: "New Chat", messages: [] });
-        activeId = id;
-        saveChats(); renderHistory(); renderMessages();
+        activeId = id; saveChats(); renderHistory(); renderMessages();
         statusLine.textContent = "New chat created.";
       };
       $("btn-toggle-sidebar").onclick = () => sidebar.classList.toggle("collapsed");
-      $("btn-home").onclick = () => {
-        forceHome = true;
-        updateStageState();
-        statusLine.textContent = "Returned to Welcome.";
-      };
+      $("btn-home").onclick = () => { forceHome = true; updateStageState(); statusLine.textContent = "Returned to Welcome."; };
       $("btn-clear").onclick = () => { activeChat().messages = []; saveChats(); renderMessages(); statusLine.textContent = "Cleared."; };
 
       $("menu-layout").onclick = () => {
@@ -863,22 +845,20 @@
         document.body.classList.toggle("layout-edit", layoutEdit);
         layoutBadge.textContent = layoutEdit ? "ON" : "OFF";
         closeMenus();
-        statusLine.textContent = layoutEdit ? "Drag Welcome or ⋮⋮ bar." : "Layout locked.";
+        statusLine.textContent = layoutEdit ? "Drag Welcome or composer bar." : "Layout locked.";
       };
       $("menu-export").onclick = () => {
         const blob = new Blob([JSON.stringify(activeChat(), null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a"); a.href = url; a.download = activeChat().id + ".json"; a.click();
-        URL.revokeObjectURL(url);
-        closeMenus();
+        URL.revokeObjectURL(url); closeMenus();
       };
       $("menu-dock").onclick = () => { dock.classList.toggle("open"); closeMenus(); };
       $("menu-settings").onclick = () => {
         $("cfg-endpoint").value = cfg.endpoint || "";
         $("cfg-mode").value = cfg.mode || "stub";
         $("cfg-speak").value = cfg.speak || "on";
-        $("settings-modal").classList.add("open");
-        closeMenus();
+        $("settings-modal").classList.add("open"); closeMenus();
       };
 
       $("settings-close").onclick = () => $("settings-modal").classList.remove("open");
